@@ -1,0 +1,2047 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>班级积分助手</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#f4f6f8; --card:#fff; --line:#e9edf1;
+  --text:#16202a; --sub:#78838f;
+  --pri:#0e7c66; --pri-l:#e6f4f0;
+  --minus:#d1495b; --amber:#e58e26;
+  --r:14px;
+}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  font-size:15px;-webkit-font-smoothing:antialiased}
+body{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
+header{
+  position:sticky;top:0;z-index:30;background:linear-gradient(160deg,#0e7c66,#12927a);
+  color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 14px;
+  border-radius:0 0 18px 18px;box-shadow:0 4px 14px rgba(14,124,102,.18)
+}
+.hd-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hd-title{display:flex;flex-direction:column;gap:4px;min-width:0}
+.hd-name{display:flex;align-items:center;gap:8px;min-width:0}
+.hd-name b{font-size:19px;letter-spacing:.3px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:56vw}
+.switch-pill{display:inline-flex;align-items:center;gap:3px;background:rgba(255,255,255,.18);
+  border:1px solid rgba(255,255,255,.35);color:#fff;font-size:11px;padding:3px 8px;border-radius:20px;
+  cursor:pointer;flex:0 0 auto;font-family:inherit}
+.switch-pill:active{background:rgba(255,255,255,.3)}
+.hd-title small{opacity:.82;font-size:12px}
+.hd-total{text-align:right;line-height:1.2;flex:0 0 auto}
+.hd-total strong{font-size:26px;font-weight:800;letter-spacing:-.5px}
+.hd-total span{font-size:11px;opacity:.8;display:block}
+main{padding:14px 14px 24px;max-width:720px;margin:0 auto}
+.card{background:var(--card);border-radius:var(--r);padding:14px;
+  box-shadow:0 1px 3px rgba(16,24,40,.05);margin-bottom:12px}
+.sec-title{display:flex;align-items:center;justify-content:space-between;margin:4px 2px 10px}
+.sec-title b{font-size:15px;letter-spacing:.3px}
+.sec-title span{font-size:12px;color:var(--sub)}
+.group{border-left:4px solid var(--pri);margin-bottom:14px}
+.group-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.group-name{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--pri);display:inline-block}
+.group-score{font-size:13px;color:var(--sub)}
+.group-score em{font-style:normal;color:var(--pri);font-weight:700;font-size:15px}
+.stu-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+.stu{background:#f8fafb;border:1px solid var(--line);border-radius:12px;padding:9px 6px;
+  display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;transition:.15s;
+  position:relative;overflow:hidden}
+.stu:active{transform:scale(.96);background:var(--pri-l);border-color:#cfe8e2}
+.stu-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.stu-score{font-size:16px;font-weight:800;color:var(--pri);line-height:1}
+.stu-score.neg{color:var(--minus)}
+.stu-score.zero{color:#aab4bd}
+.badge-pos{position:absolute;top:0;right:0;font-size:9px;color:#fff;background:var(--pri);
+  padding:1px 5px;border-radius:0 0 0 8px}
+.badge-neg{position:absolute;top:0;right:0;font-size:9px;color:#fff;background:var(--minus);
+  padding:1px 5px;border-radius:0 0 0 8px}
+.empty{text-align:center;color:var(--sub);font-size:13px;padding:28px 12px;line-height:1.9}
+.empty b{display:block;color:var(--text);font-size:15px;margin-bottom:6px}
+.btn{border:none;border-radius:10px;padding:10px 14px;font-size:14px;font-weight:600;
+  background:var(--pri);color:#fff;cursor:pointer;font-family:inherit}
+.btn:active{opacity:.85}
+.btn.ghost{background:#f1f4f7;color:var(--text)}
+.btn.amber{background:var(--amber)}
+.btn.warn{background:#fdecee;color:var(--minus)}
+.btn.block{width:100%}
+.btn.sm{padding:7px 11px;font-size:13px;border-radius:9px}
+.btn[disabled]{opacity:.55}
+.row{display:flex;gap:8px;align-items:center}
+.row.between{justify-content:space-between}
+input[type=text],input[type=number],select,textarea{
+  font-family:inherit;font-size:16px;border:1px solid var(--line);border-radius:10px;
+  padding:10px 11px;background:#fbfcfd;color:var(--text);outline:none;width:100%;
+  -webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+textarea{min-height:96px;line-height:1.6}
+input:focus,select:focus,textarea:focus{border-color:var(--pri);background:#fff}
+.hint{font-size:12px;color:var(--sub);line-height:1.7;margin-top:8px}
+.divider{height:1px;background:var(--line);margin:12px 0}
+/* ===== 底部 tab ===== */
+nav{position:fixed;left:0;right:0;bottom:0;z-index:40;background:rgba(255,255,255,.96);
+  backdrop-filter:blur(10px);border-top:1px solid var(--line);
+  padding-bottom:env(safe-area-inset-bottom);display:flex}
+nav button{flex:1;border:none;background:none;padding:8px 0 7px;display:flex;flex-direction:column;
+  align-items:center;gap:3px;color:var(--sub);font-size:12px;font-family:inherit;cursor:pointer}
+nav button span{font-size:12px;font-weight:600}
+nav button svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.7}
+nav button.on{color:var(--pri)}
+/* ===== 面板 ===== */
+.mask{position:fixed;inset:0;background:rgba(15,25,32,.42);z-index:60;opacity:0;pointer-events:none;transition:.2s}
+.mask.show{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:70;background:#fff;border-radius:20px 20px 0 0;
+  max-height:88vh;overflow:auto;transform:translateY(102%);transition:transform .26s cubic-bezier(.2,.8,.2,1);
+  padding:0 0 calc(16px + env(safe-area-inset-bottom))}
+.sheet.show{transform:translateY(0)}
+.sheet-grab{width:36px;height:4px;background:#dfe5ea;border-radius:2px;margin:9px auto 0}
+.sheet-head{padding:10px 16px 12px;position:sticky;top:0;background:#fff;z-index:2;border-bottom:1px solid var(--line)}
+.sheet-name{display:flex;align-items:center;justify-content:space-between}
+.sheet-name b{font-size:18px}
+.sheet-name em{font-style:normal;font-size:22px;font-weight:800;color:var(--pri)}
+.sheet-name em.neg{color:var(--minus)}
+.sheet-body{padding:12px 16px 0}
+.opt-title{font-size:13px;font-weight:700;margin:8px 0 8px;display:flex;align-items:center;gap:6px}
+.opt-title i{width:4px;height:12px;border-radius:2px;background:var(--pri);display:inline-block;font-style:normal}
+.opt-title i.red{background:var(--minus)}
+.opt-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.opt{padding:10px 8px;border-radius:11px;background:#f4faf8;border:1px solid #d6ece5;
+  color:#0b6b58;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;
+  justify-content:space-between;gap:6px;line-height:1.3}
+.opt:active{background:#e2f2ee;transform:scale(.98)}
+.opt b{font-size:15px;font-weight:800;color:var(--pri)}
+.opt.red{background:#fdf1f2;border-color:#f5d5da;color:#b8374a}
+.opt.red b{color:var(--minus)}
+.custom-row{display:flex;gap:8px;margin-top:8px}
+.custom-row input{flex:1}
+.custom-row .btn{width:74px;flex:0 0 auto;font-size:14px;padding:10px 0}
+.rec-list{margin-top:14px}
+.rec-item{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:13px}
+.rec-item .lb{color:var(--sub);flex:1;margin:0 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rec-item em{font-style:normal;font-weight:800;font-size:14px;min-width:34px}
+/* 导入结果 / 班级标识 */
+.cls-chip{display:inline-flex;align-items:center;gap:5px;background:#f1f7f5;border:1px solid #dbeae6;
+  color:#0b6b58;border-radius:20px;padding:5px 12px;font-size:13px;margin-bottom:10px}
+.cls-chip b{font-size:14px}
+.btn-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.imp-res{border-radius:12px;padding:12px;margin-top:12px;font-size:13px;line-height:1.7}
+.imp-res b{display:block;font-size:14px;margin-bottom:4px}
+.imp-res p{margin:4px 0 0}
+.imp-res p b{display:inline;font-size:14px;color:inherit}
+.imp-res.ok{background:#f1faf7;border:1px solid #cfe9e1;color:#0b6b58}
+.imp-res.dup{background:#fff7ec;border:1px solid #f6e2c2;color:#8a6420}
+.imp-res.dup b{color:#a8701a}
+/* 班级切换行 */
+.cls-row{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:12px;border:1px solid var(--line);border-radius:12px;margin-bottom:9px;background:#fbfcfd;cursor:pointer}
+.cls-row:active{background:var(--pri-l)}
+.cls-row.on{border-color:#b9ded4;background:#f1faf7}
+.cls-main{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.cls-main b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cls-main small{font-size:12px;color:var(--sub)}
+.tag{flex:0 0 auto;font-size:11px;color:#0b6b58;background:#dff3ec;border-radius:20px;padding:3px 9px}
+/* ===== 报表 ===== */
+.seg{display:flex;background:#eef2f5;border-radius:11px;padding:3px;gap:2px;margin-bottom:12px}
+.seg button{flex:1;border:none;background:none;padding:8px 0;border-radius:9px;font-size:13px;
+  font-weight:600;color:var(--sub);font-family:inherit;cursor:pointer}
+.seg button.on{background:#fff;color:var(--pri);box-shadow:0 1px 3px rgba(16,24,40,.08)}
+.rank-row{display:flex;align-items:center;gap:10px;padding:7px 0}
+.rank-no{width:22px;font-size:12px;font-weight:800;color:#b7c0ca;text-align:center}
+.rank-no.top{color:var(--amber)}
+.rank-name{width:64px;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rank-bar{flex:1;height:8px;background:#f0f3f6;border-radius:4px;overflow:hidden}
+.rank-bar i{display:block;height:100%;background:linear-gradient(90deg,#12927a,#0e7c66);border-radius:4px}
+.rank-bar i.red{background:linear-gradient(90deg,#e0697a,#d1495b)}
+.rank-val{width:44px;text-align:right;font-size:14px;font-weight:800;color:var(--pri)}
+.rank-val.neg{color:var(--minus)}
+.chart-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+.chart-scroll svg{display:block}
+.kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}
+.kpi div{background:#f7fafb;border-radius:11px;padding:11px 4px}
+.kpi strong{display:block;font-size:19px;font-weight:800;color:var(--pri);line-height:1.25}
+.kpi span{font-size:11px;color:var(--sub)}
+.proj{background:linear-gradient(150deg,#fff8ec,#fff);border:1px solid #f6e6cc;border-radius:12px;padding:12px}
+.proj b{font-size:14px;color:#a8701a}
+.proj p{margin:6px 0 0;font-size:13px;color:#8a7355;line-height:1.75}
+.proj strong{font-size:20px;color:#c07a10;font-weight:800}
+/* 报表：明细表 */
+.date-row{display:flex;gap:8px;align-items:center;margin-top:10px}
+.date-row input[type=date]{flex:1;min-width:0;font-size:14px;padding:8px 9px}
+.date-row button{flex:0 0 auto}
+.range-chip{display:flex;align-items:center;justify-content:space-between;gap:8px;
+  background:#f4faf8;border:1px solid #d8ece6;border-radius:11px;padding:9px 12px;
+  font-size:12px;color:#0b6b58;margin-bottom:12px}
+.range-chip b{font-size:13px}
+.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.rep-tbl{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
+.rep-tbl th{font-size:10.5px;font-weight:700;color:var(--sub);text-align:right;padding:7px 3px;
+  border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer;background:#fff}
+.rep-tbl th.nm,.rep-tbl td.nm{text-align:left;position:sticky;left:0;background:#fff;z-index:2;
+  box-shadow:1px 0 0 var(--line);width:auto;max-width:80px}
+.rep-tbl th:not(.no):not(.nm),.rep-tbl td:not(.no):not(.nm){width:40px}
+.rep-tbl th.no,.rep-tbl td.no{width:24px;text-align:center;color:#b7c0ca;font-size:11px;
+  position:sticky;left:0;background:#fff;z-index:3}
+.rep-tbl th.nm{left:24px}
+.rep-tbl th.sorted{color:var(--pri)}
+.rep-tbl td{padding:8px 4px;text-align:right;border-bottom:1px solid #f2f5f7;white-space:nowrap}
+.rep-tbl td.nm{font-weight:600;max-width:96px;overflow:hidden;text-overflow:ellipsis}
+.rep-tbl td.tot{font-weight:800;color:var(--pri)}
+.rep-tbl td.tot.neg{color:var(--minus)}
+.rep-tbl td.zero{color:#c3ccd4}
+.rep-tbl tbody tr:active td{background:#f7fbfa}
+.rep-tbl tbody tr:active td.nm,.rep-tbl tbody tr:active td.no{background:#f7fbfa}
+.cat-tag{display:inline-block;font-size:10px;font-weight:600;color:#8a949e;background:#f0f3f6;
+  border-radius:4px;padding:0 4px;margin-left:4px;vertical-align:1px}
+.dlg textarea{margin-top:10px;min-height:120px;font-size:13px}
+/* 设置页 */
+.opt-edit{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.opt-edit input{padding:8px 10px;font-size:16px;min-width:0}
+.opt-edit select{width:70px;flex:0 0 70px;padding:8px 4px;font-size:13px;min-width:0}
+.opt-edit .lb{flex:1 1 96px}
+.opt-edit input.v{width:56px;flex:0 0 56px;text-align:center;padding-left:3px;padding-right:3px}
+.opt-edit .del{width:30px;flex:0 0 auto;height:34px;border-radius:9px;border:1px solid #f3dbe0;
+  background:#fdf4f5;color:var(--minus);font-size:15px;cursor:pointer}
+.stu-edit{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.stu-edit b{flex:1;font-size:13px;font-weight:600}
+.stu-edit select{width:124px;padding:7px 8px;font-size:16px;flex:0 0 auto}
+.stu-edit .del{background:none;border:none;color:#b7c0ca;font-size:16px;width:26px;cursor:pointer}
+/* 学生明细页 */
+.detail-bar{display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:12px 14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(16,24,40,.05)}
+.db-back{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:#f7fafb;font-size:22px;color:var(--pri);cursor:pointer;line-height:1;flex:0 0 auto}
+.db-main{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.db-main b{font-size:16px}
+.db-main span{font-size:12px;color:var(--sub)}
+.detail-bar em{font-style:normal;font-size:20px;font-weight:800;color:var(--pri);flex:0 0 auto}
+.detail-bar em.neg{color:var(--minus)}
+.day-group{margin-bottom:10px}
+.day-head{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);padding:8px 2px 4px}
+.day-head span:last-child{font-weight:700;color:#4a5560}
+.rank-row{cursor:pointer}
+/* 抽奖页 */
+.wheel-wrap{position:relative;width:100%;max-width:360px;margin:0 auto;aspect-ratio:1/1}
+#wheel{width:100%;height:100%;display:block;border-radius:50%;
+  box-shadow:0 6px 22px rgba(14,124,102,.18),inset 0 0 0 6px #fff}
+.pointer{position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:0;height:0;
+  border-left:9px solid transparent;border-right:9px solid transparent;border-top:16px solid #e58e26;
+  filter:drop-shadow(0 2px 3px rgba(0,0,0,.18));z-index:3}
+.wheel-center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:56px;height:56px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.12);
+  display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--pri);
+  z-index:2;cursor:pointer;border:2px solid #e3eeeb}
+.wheel-center:active{background:#f2faf7}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 4px;-webkit-overflow-scrolling:touch}
+.chip{flex:0 0 auto;padding:7px 13px;border-radius:20px;background:#eef2f5;border:1px solid #e3e9ee;
+  font-size:13px;color:var(--sub);cursor:pointer;white-space:nowrap}
+.chip.on{background:var(--pri-l);border-color:#b9ded4;color:#0b6b58;font-weight:700}
+.winner{background:linear-gradient(160deg,#fff9ee,#fff);border:1px solid #f6e2c2;border-radius:14px;
+  padding:16px;text-align:center;margin-top:12px}
+.winner small{font-size:12px;color:#a8701a}
+.winner b{display:block;font-size:26px;font-weight:800;color:#c07a10;margin:4px 0 2px;letter-spacing:1px}
+.winner span{font-size:12px;color:#8a7355}
+.spin-btn{background:var(--amber);font-size:16px;padding:13px 0;letter-spacing:1px}
+.hist-item{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:13px}
+.hist-item b{font-size:14px;font-weight:700}
+.hist-item span{color:#a9b3bd;font-size:12px;margin-left:auto}
+.toast{position:fixed;left:50%;bottom:88px;transform:translate(-50%,20px);z-index:99;
+  background:rgba(22,32,42,.9);color:#fff;font-size:13px;padding:9px 16px;border-radius:20px;
+  opacity:0;transition:.25s;pointer-events:none;max-width:80vw;text-align:center}
+/* 自定义弹窗（不用原生 confirm，避免部分内置浏览器屏蔽） */
+.dlg-mask{position:fixed;inset:0;background:rgba(15,25,32,.45);z-index:90;
+  display:flex;align-items:center;justify-content:center;padding:24px}
+.dlg{background:#fff;border-radius:16px;padding:18px;width:100%;max-width:340px;
+  box-shadow:0 12px 40px rgba(0,0,0,.22);animation:pop .16s ease-out}
+@keyframes pop{from{transform:scale(.95);opacity:.7}to{transform:scale(1);opacity:1}}
+.dlg b{font-size:16px;display:block;margin-bottom:8px;color:var(--text)}
+.dlg p{margin:0;font-size:14px;color:#4a5560;line-height:1.75;word-break:break-word}
+.dlg input{margin-top:12px}
+.dlg-btns{display:flex;gap:10px;margin-top:18px}
+.dlg-btns .btn{flex:1}
+.dlg-btns .btn.ghost{order:0}
+.dlg-btns .btn.danger{background:var(--minus)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<header>
+  <div class="hd-row">
+    <div class="hd-title">
+      <div class="hd-name">
+        <b id="hdClass">我的班级</b>
+        <button class="switch-pill" data-act="open-classes">切换班级 ▾</button>
+      </div>
+      <small id="hdSub">共 0 名学生 · 0 个小组</small>
+    </div>
+    <div class="hd-total">
+      <strong id="hdTotal">0</strong>
+      <span>本班总积分</span>
+    </div>
+  </div>
+</header>
+
+<main id="view"></main>
+
+<nav>
+  <button data-tab="score" class="on">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/></svg>
+    <span>加分</span>
+  </button>
+  <button data-tab="wheel">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
+    <span>抽奖</span>
+  </button>
+  <button data-tab="report">
+    <svg viewBox="0 0 24 24"><path d="M4 19V9"/><path d="M9.3 19V5"/><path d="M14.7 19v-7"/><path d="M20 19V8"/></svg>
+    <span>报表</span>
+  </button>
+  <button data-tab="setting">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 0 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a2 2 0 0 1-4 0v-.1A1.7 1.7 0 0 0 7 19.4l-.1.1a2 2 0 0 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 13.7H2.8a2 2 0 0 1 0-4h.1A1.7 1.7 0 0 0 4.6 7l-.1-.1a2 2 0 0 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10.3 3V2.8a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 0 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 10.3h.2a2 2 0 0 1 0 4h-.1"/></svg>
+    <span>设置</span>
+  </button>
+</nav>
+
+<div class="mask" id="mask"></div>
+<div class="sheet" id="sheet"></div>
+<div class="toast" id="toast"></div>
+<input type="file" id="fileInput" accept=".xlsx,.xls,.csv,.txt" style="display:none">
+<input type="file" id="jsonInput" accept=".json,.txt,application/json" style="display:none">
+
+<script src="https://fastly.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+/* ============================================================
+   数据结构（多班级）
+   DB = { currentClassId, classes:[
+          { id, name, students:[{id,name,gid}], groups:[{id,name}],
+            plus:[{id,label,value}], minus:[{id,label,value}],
+            records:[{id,sid,delta,label,t}] } ] }
+   S = 当前班级对象（引用）
+   ============================================================ */
+const KEY='class_points_v1';
+const uid=()=>Math.random().toString(36).slice(2,9);
+const $=id=>document.getElementById(id);
+
+/* 分数类别：报表按类别分列统计 */
+const CATS_DEFAULT=['听写','课堂','背诵','其他'];
+const CAT_OTHER='其他';
+function guessCat(label){
+  const s=String(label||'');
+  if(/听写|默写|听默|单词|生词|字词/.test(s)) return '听写';
+  if(/背诵|朗读|诵读|默背|课文/.test(s)) return '背诵';
+  if(/课堂|发言|回答|提问|抢答|纪律|讲话|迟到|听讲/.test(s)) return '课堂';
+  return CAT_OTHER;
+}
+function defaultOpts(){
+  return {
+    plus:[
+      {id:uid(),label:'回答问题',value:1,cat:'课堂'},
+      {id:uid(),label:'背诵课文',value:2,cat:'背诵'},
+      {id:uid(),label:'听写全对',value:2,cat:'听写'},
+      {id:uid(),label:'主动发言',value:1,cat:'课堂'},
+      {id:uid(),label:'作业优秀',value:2,cat:'其他'},
+      {id:uid(),label:'帮助同学',value:1,cat:'其他'}
+    ],
+    minus:[
+      {id:uid(),label:'上课讲话',value:1,cat:'课堂'},
+      {id:uid(),label:'听写不过关',value:2,cat:'听写'},
+      {id:uid(),label:'背诵未完成',value:2,cat:'背诵'},
+      {id:uid(),label:'迟到',value:1,cat:'课堂'},
+      {id:uid(),label:'兑换免作业券',value:10,cat:'其他'}
+    ]
+  };
+}
+function newClass(name){
+  const o=defaultOpts();
+  return {id:uid(),name,students:[],groups:[],cats:CATS_DEFAULT.slice(),plus:o.plus,minus:o.minus,records:[]};
+}
+function normClass(c,name){
+  const cats=(Array.isArray(c.cats)&&c.cats.length?c.cats:CATS_DEFAULT).map(x=>String(x).trim()).filter(Boolean);
+  if(!cats.includes(CAT_OTHER)) cats.push(CAT_OTHER);
+  const fixOpt=o=>{
+    const label=String(o.label||'未命名');
+    const cat=(o.cat&&cats.includes(o.cat))?o.cat:guessCat(label);
+    return {id:o.id||uid(),label,value:Math.abs(Number(o.value))||1,cat};
+  };
+  return {
+    id:c.id||uid(), name:c.name||name||'未命名班级',
+    students:(c.students||[]).map(s=>({id:s.id||uid(),name:s.name,gid:s.gid||''})),
+    groups:(c.groups||[]).map(g=>({id:g.id||uid(),name:g.name})),
+    cats,
+    plus:Array.isArray(c.plus)&&c.plus.length?c.plus.map(fixOpt):defaultOpts().plus,
+    minus:Array.isArray(c.minus)&&c.minus.length?c.minus.map(fixOpt):defaultOpts().minus,
+    records:(c.records||[]).map(r=>({
+      id:r.id||uid(), sid:r.sid, delta:Number(r.delta)||0, label:r.label||'',
+      cat:(r.cat&&cats.includes(r.cat))?r.cat:guessCat(r.label), t:r.t||Date.now()
+    }))
+  };
+}
+
+let DB = load();
+let S = DB.classes.find(c=>c.id===DB.currentClassId) || DB.classes[0];
+DB.currentClassId = S.id;
+
+let route='score', curSid=null, repRange='month', wheelFilter='all';
+let repFrom='', repTo='';            // 报表自定义日期区间（YYYY-MM-DD）
+let repSort={key:'total',dir:-1};    // 报表明细排序
+let detailSid=null, detailRange='all';
+let detailFrom='score';   // 明细页从哪个页面进入，返回时回到该页
+let groupGid=null, groupFrom='report';  // 小组详情页
+let importMode='replace'; // replace=覆盖已有学生总分；add=在现有分数上累加
+let lastImport=null;   // 最近一次导入结果，用于在设置页给出明确反馈
+let W={angle:0, spinning:false, winner:null, hist:[]};
+
+function load(){
+  try{
+    const raw=localStorage.getItem(KEY);
+    if(raw){
+      const o=JSON.parse(raw);
+      // 新版：多班级
+      if(o && Array.isArray(o.classes) && o.classes.length){
+        const classes=o.classes.map((c,i)=>normClass(c,'班级'+(i+1)));
+        return {currentClassId:o.currentClassId||classes[0].id, classes};
+      }
+      // 旧版：单班级，自动迁移
+      if(o && Array.isArray(o.students)){
+        const c=normClass({...o,name:o.className||'我的班级'});
+        return {currentClassId:c.id, classes:[c]};
+      }
+    }
+  }catch(e){}
+  const c=newClass('我的班级');
+  return {currentClassId:c.id, classes:[c]};
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(DB)); }catch(e){ toast('存储空间不足'); } }
+
+/* ---------- 读取辅助 ---------- */
+const stuById=id=>S.students.find(s=>s.id===id);
+const grpById=id=>S.groups.find(g=>g.id===id);
+function stuTotal(sid){ return S.records.reduce((a,r)=> r.sid===sid? a+r.delta : a, 0); }
+function grpTotal(gid){ return S.students.filter(s=>s.gid===gid).reduce((a,s)=>a+stuTotal(s.id),0); }
+function allTotal(){ return S.records.reduce((a,r)=>a+r.delta,0); }
+function clsTotal(c){ return c.records.reduce((a,r)=>a+r.delta,0); }
+const dayStart=d=>{const t=new Date(d); t.setHours(0,0,0,0); return t.getTime();};
+function rangeStart(r){
+  const now=new Date();
+  if(r==='today') return dayStart(now);
+  if(r==='week'){ const d=new Date(now); const w=(d.getDay()+6)%7; d.setDate(d.getDate()-w); return dayStart(d); }
+  if(r==='month'){ const d=new Date(now.getFullYear(),now.getMonth(),1); return d.getTime(); }
+  return 0;
+}
+const inRange=(r,rg)=>r.t>=rangeStart(rg);
+
+/* ---------- 报表区间：今日 / 本周 / 本月 / 全部 / 自定义 ---------- */
+const dayEnd=ts=>{const d=new Date(ts); d.setHours(23,59,59,999); return d.getTime();};
+const fmtMD=ts=>{const d=new Date(ts); const p=n=>String(n).padStart(2,'0'); return `${d.getFullYear()}/${p(d.getMonth()+1)}/${p(d.getDate())}`;};
+const fmtMdShort=ts=>{const d=new Date(ts); const p=n=>String(n).padStart(2,'0'); return `${p(d.getMonth()+1)}/${p(d.getDate())}`;};
+function parseYmd(s,end){
+  const m=/^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(String(s||'').trim());
+  if(!m) return null;
+  const d=new Date(Number(m[1]),Number(m[2])-1,Number(m[3]));
+  if(isNaN(d.getTime())) return null;
+  return end? dayEnd(d.getTime()) : dayStart(d.getTime());
+}
+function repWindow(){
+  if(repRange==='custom'){
+    const a=parseYmd(repFrom,false), b=parseYmd(repTo,true);
+    if(a===null&&b===null) return {a:rangeStart('month'),b:Date.now(),label:'本月'};
+    let s=a===null?0:a, e=b===null?Date.now():b;
+    if(s>e){ const t=s; s=e; e=t; }
+    return {a:s,b:e,label:`${fmtMdShort(s)} ~ ${fmtMdShort(e)}`};
+  }
+  if(repRange==='all') return {a:0,b:Date.now(),label:'全部'};
+  return {a:rangeStart(repRange),b:Date.now(),
+    label:repRange==='today'?'今日':repRange==='week'?'本周':'本月'};
+}
+/* 区间覆盖的天数（用于日均 / 预估） */
+function winDays(win){
+  const end=Math.min(win.b,Date.now());
+  let start=win.a;
+  if(!start){   /* 全部：从最早一条记录算起 */
+    const ts=S&&S.records&&S.records.length?S.records.map(r=>r.t):[end];
+    start=dayStart(Math.min.apply(null,ts));
+  }
+  return Math.max(1,Math.round((dayStart(end)-dayStart(start))/864e5)+1);
+}
+
+/* 周期内的自然日列表 */
+function rangeDays(range){
+  const now=new Date(), days=[];
+  const push=d=>{const x=new Date(d);x.setHours(0,0,0,0);days.push(x);};
+  if(range==='today'){ push(now); }
+  else if(range==='week'){ const d=new Date(now); const w=(d.getDay()+6)%7; d.setDate(d.getDate()-w); for(let i=0;i<7;i++){const x=new Date(d);x.setDate(d.getDate()+i);push(x);} }
+  else if(range==='month'){ const dim=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(); for(let i=1;i<=dim;i++){push(new Date(now.getFullYear(),now.getMonth(),i));} }
+  else { for(let i=13;i>=0;i--){const x=new Date(now);x.setDate(now.getDate()-i);push(x);} }
+  return days;
+}
+/* 线性拟合斜率：y 随 x 每天的变化量 */
+function linSlope(xs,ys){ const n=xs.length; if(n<2) return 0;
+  const mx=xs.reduce((a,b)=>a+b,0)/n, my=ys.reduce((a,b)=>a+b,0)/n;
+  let num=0,den=0; for(let i=0;i<n;i++){num+=(xs[i]-mx)*(ys[i]-my);den+=(xs[i]-mx)**2;}
+  return den?num/den:0;
+}
+/* 累计积分走势：历史按实际；未来按近段走势（趋势斜率 + 近几日日均）延续 */
+function trendSeries(records, range){
+  const days=rangeDays(range);
+  const nowDay=dayStart(new Date());
+  const startT=days[0].getTime();
+  const base=records.filter(r=>r.t<startT).reduce((a,r)=>a+r.delta,0);
+  const past=days.filter(d=>d.getTime()<=nowDay);
+  const pastNet=records.filter(r=>r.t>=startT&&r.t<=nowDay).reduce((a,r)=>a+r.delta,0);
+  const avg=past.length?pastNet/past.length:0;
+  // 已过每天的当日净增与累计分
+  const pastDaily=past.map(d=>{const st=d.getTime(),en=st+864e5-1;
+    return records.filter(r=>r.t>=st&&r.t<=en).reduce((a,r)=>a+r.delta,0);});
+  let c=base; const pastCum=pastDaily.map(v=>(c+=v));
+  // 近段累计走势斜率 + 近 3 日日均，合成后续每日增减（动量）
+  const xs=pastDaily.map((_,i)=>i);
+  const slopeM=linSlope(xs,pastCum);
+  const tail=pastDaily.slice(-3);
+  const recentAvg=tail.length?tail.reduce((a,b)=>a+b,0)/tail.length:0;
+  const momentum=Math.max(-10,Math.min(10, 0.5*slopeM+0.5*recentAvg));
+  let cum=base; const out=[];
+  days.forEach(d=>{
+    const st=d.getTime(), en=st+864e5-1, est=st>nowDay;
+    const daily=est?momentum:records.filter(r=>r.t>=st&&r.t<=en).reduce((a,r)=>a+r.delta,0);
+    cum+=daily;
+    out.push({label:`${d.getMonth()+1}/${d.getDate()}`, t:st, cum:Math.round(cum*10)/10, daily, est});
+  });
+  return {days:out, avg:Math.round(avg*100)/100, momentum:Math.round(momentum*100)/100, base};
+}
+const fmtVal=v=>Number.isInteger(v)?String(v):v.toFixed(1);
+/* SVG 折线图：实线=已发生，虚线=预估；每个拐点标注积分 */
+function lineChart(days){
+  const n=days.length;
+  if(!n) return `<div class="hint">暂无数据</div>`;
+  const H=176,padL=36,padR=14,padT=20,padB=24,dayW=46;
+  const W=Math.max(320, padL+padR+(n-1)*dayW);
+  const vals=days.map(d=>d.cum);
+  let min=Math.min(0,...vals), max=Math.max(0,...vals);
+  if(max-min<1){ max+=1; min-=1; }
+  const X=i=>n===1?320/2:padL+i*dayW;
+  const Y=v=>padT+(1-(v-min)/(max-min))*(H-padT-padB);
+  const pts=days.map((d,i)=>`${X(i)},${Y(d.cum)}`);
+  const hist=days.map((d,i)=>({...d,x:X(i),y:Y(d.cum)}));
+  const estStart=hist.findIndex(d=>d.est);
+  const solid=estStart===-1?pts.join(' '):pts.slice(0,estStart+1).join(' ');
+  const dashed=estStart>0?pts.slice(estStart-1).join(' '):'';
+  const zeroY=Y(0);
+  let s=`<div class="chart-scroll"><svg width="${W}" height="${H}" role="img" aria-label="积分趋势折线图">`;
+  if(min<0&&max>0) s+=`<line x1="${padL}" y1="${zeroY}" x2="${W-padR}" y2="${zeroY}" stroke="#e9edf1" stroke-dasharray="3 3"/>`;
+  if(solid) s+=`<polyline points="${solid}" fill="none" stroke="#0e7c66" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+  if(dashed) s+=`<polyline points="${dashed}" fill="none" stroke="#9fb6b1" stroke-width="2.5" stroke-dasharray="5 4" stroke-linecap="round"/>`;
+  hist.forEach((d,i)=>{
+    const labelAbove=d.cum>=0;
+    s+=`<circle cx="${d.x}" cy="${d.y}" r="${d.est?3.5:4.5}" fill="${d.est?'#fff':'#0e7c66'}" stroke="#0e7c66" stroke-width="2"/>`;
+    s+=`<text x="${d.x}" y="${labelAbove?d.y-8:d.y+13}" text-anchor="middle" font-size="9" fill="${d.est?'#78838f':'#16202a'}">${fmtVal(d.cum)}</text>`;
+    s+=`<text x="${d.x}" y="${H-6}" text-anchor="middle" font-size="9" fill="#a9b3bd">${d.label}</text>`;
+  });
+  s+='</svg></div>';
+  return s;
+}
+
+/* ---------- 通用 UI ---------- */
+let toastTimer=null;
+function toast(msg){
+  const t=$('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),1900);
+}
+function fmtDate(ts){
+  const d=new Date(ts); const p=n=>String(n).padStart(2,'0');
+  return `${p(d.getMonth()+1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+/* 触发浏览器下载：CSV 加 BOM 让 Excel 正确识别中文 */
+function downloadText(text,name,mime){
+  const type=(mime||'text/plain')+(/csv|text/.test(mime||'')?';charset=utf-8':'');
+  const body=(/csv/.test(mime||'')?'\ufeff':'')+text;
+  const blob=new Blob([body],{type});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url; a.download=name; a.rel='noopener'; a.style.display='none';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>{ try{URL.revokeObjectURL(url);}catch(e){} },6000);
+}
+const fmtTime=ts=>{const d=new Date(ts);const p=n=>String(n).padStart(2,'0');return `${p(d.getHours())}:${p(d.getMinutes())}`;};
+const dayKey=ts=>{const d=new Date(ts);const p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function showSheet(html){
+  $('sheet').innerHTML=html;
+  $('mask').classList.add('show');
+  $('sheet').classList.add('show');
+}
+function closeSheet(){
+  $('mask').classList.remove('show');
+  $('sheet').classList.remove('show');
+  curSid=null;
+}
+
+/* ---------- 自定义弹窗：不依赖 confirm / prompt ---------- */
+function openDialog(opt){
+  return new Promise(resolve=>{
+    const el=document.createElement('div');
+    el.className='dlg-mask';
+    el.innerHTML=`<div class="dlg">
+      ${opt.title?`<b>${esc(opt.title)}</b>`:''}
+      <p>${esc(opt.message||'').replace(/\n/g,'<br>')}</p>
+      ${opt.input?`<input type="text" id="dlgInput" value="${esc(opt.defaultValue||'')}" placeholder="请输入">`:''}
+      <div class="dlg-btns">
+        <button class="btn ghost" data-r="0">${esc(opt.cancelText||'取消')}</button>
+        <button class="btn ${opt.danger?'danger':''}" data-r="1">${esc(opt.okText||'确定')}</button>
+      </div>
+    </div>`;
+    document.body.appendChild(el);
+    let closed=false;
+    const done=v=>{ if(closed) return; closed=true; el.remove(); resolve(v); };
+    el.addEventListener('click', ev=>{
+      if(ev.target===el){ done(opt.input? null : false); return; }
+      const b=ev.target.closest('[data-r]');
+      if(!b) return;
+      if(b.dataset.r==='0') done(opt.input? null : false);
+      else done(opt.input? ($('dlgInput').value||'').trim() : true);
+    });
+    if(opt.input){
+      const inp=$('dlgInput');
+      setTimeout(()=>{ try{inp.focus(); inp.select();}catch(e){} },80);
+      inp.addEventListener('keydown', ev=>{
+        if(ev.key==='Enter'){ ev.preventDefault(); done(inp.value.trim()); }
+      });
+    }
+  });
+}
+const uiConfirm=(message,opt={})=>openDialog({message,...opt});
+const uiPrompt=(message,defaultValue)=>openDialog({message,input:true,defaultValue,okText:'保存'});
+
+/* ============================================================
+   视图 1：加分主界面
+   ============================================================ */
+function viewScore(){
+  if(!S.students.length){
+    return `<div class="card"><div class="empty">
+      <b>「${esc(S.name)}」还没有学生名单</b>
+      去「设置」页导入 Excel / 粘贴名单，一键开始加分。
+      <div style="margin-top:14px"><button class="btn" data-act="go-setting">去导入名单</button></div>
+    </div></div>`;
+  }
+  const ungrouped = S.students.filter(s=>!s.gid || !grpById(s.gid));
+  let html='';
+  S.groups.forEach(g=>{
+    const list=S.students.filter(s=>s.gid===g.id);
+    if(!list.length) return;
+    html += `<div class="card group">
+      <div class="group-head">
+        <div class="group-name"><span class="dot"></span><span>${esc(g.name)}</span>
+          <span style="font-size:11px;color:#aab4bd;font-weight:500">${list.length}人</span></div>
+        <div class="group-score">小组积分 <em>${grpTotal(g.id)}</em></div>
+      </div>
+      <div class="stu-grid">${list.map(stuChip).join('')}</div>
+    </div>`;
+  });
+  if(ungrouped.length){
+    html += `<div class="card group" style="border-left-color:#c3ccd4">
+      <div class="group-head">
+        <div class="group-name"><span class="dot" style="background:#c3ccd4"></span><span>未分组</span></div>
+        <div class="group-score">积分 <em>${ungrouped.reduce((a,s)=>a+stuTotal(s.id),0)}</em></div>
+      </div>
+      <div class="stu-grid">${ungrouped.map(stuChip).join('')}</div>
+    </div>`;
+  }
+  return html;
+}
+function stuChip(s){
+  const t=stuTotal(s.id);
+  const cls = t>0?'':(t<0?'neg':'zero');
+  const todayCnt=S.records.filter(r=>r.sid===s.id && r.t>=dayStart(new Date())).length;
+  const badge = todayCnt? `<span class="${t<0?'badge-neg':'badge-pos'}">${todayCnt}</span>`:'';
+  return `<div class="stu" data-act="open-stu" data-sid="${s.id}">
+    ${badge}
+    <span class="stu-name">${esc(s.name)}</span>
+    <span class="stu-score ${cls}">${t>0?'+':''}${t}</span>
+  </div>`;
+}
+
+/* ============================================================
+   学生面板（加分 / 减分）
+   ============================================================ */
+function openStu(sid){
+  curSid=sid;
+  const s=stuById(sid); if(!s) return;
+  const t=stuTotal(sid);
+  const gname = s.gid? (grpById(s.gid)||{}).name : '';
+  const recs=S.records.filter(r=>r.sid===sid).slice(-8).reverse();
+  showSheet(`
+    <div class="sheet-grab"></div>
+    <div class="sheet-head">
+      <div class="sheet-name">
+        <div><b>${esc(s.name)}</b>${gname?`<div style="font-size:12px;color:#78838f;margin-top:2px">${esc(gname)} · ${esc(S.name)}</div>`:''}</div>
+        <em class="${t<0?'neg':''}">${t>0?'+':''}${t}</em>
+      </div>
+    </div>
+    <div class="sheet-body">
+      <div class="opt-title"><i></i>加分项</div>
+      <div class="opt-grid">
+        ${S.plus.map(o=>`<div class="opt" data-act="quick" data-sid="${sid}" data-d="${o.value}" data-cat="${esc(o.cat||CAT_OTHER)}" data-label="${esc(o.label)}">
+          <span>${esc(o.label)}${o.cat?`<i class="cat-tag" style="font-style:normal">${esc(o.cat)}</i>`:''}</span><b>+${o.value}</b></div>`).join('')}
+      </div>
+      <div class="custom-row">
+        <input type="text" id="cusPlusLabel" placeholder="自定义原因（可留空）">
+        <input type="number" id="cusPlusVal" placeholder="分数" inputmode="numeric" style="width:64px;flex:0 0 64px">
+      </div>
+      <div class="custom-row">
+        <select id="cusPlusCat" style="flex:1;font-size:14px;padding:8px 10px">
+          ${S.cats.map(c=>`<option value="${esc(c)}" ${c===CAT_OTHER?'selected':''}>${esc(c)}</option>`).join('')}
+        </select>
+        <button class="btn" data-act="custom-plus" data-sid="${sid}">加分</button>
+      </div>
+
+      <div class="opt-title" style="margin-top:18px"><i class="red"></i>减分项</div>
+      <div class="opt-grid">
+        ${S.minus.map(o=>`<div class="opt red" data-act="quick" data-sid="${sid}" data-d="${-Math.abs(o.value)}" data-cat="${esc(o.cat||CAT_OTHER)}" data-label="${esc(o.label)}">
+          <span>${esc(o.label)}${o.cat?`<i class="cat-tag" style="font-style:normal">${esc(o.cat)}</i>`:''}</span><b>-${Math.abs(o.value)}</b></div>`).join('')}
+      </div>
+      <div class="custom-row">
+        <input type="text" id="cusMinusLabel" placeholder="自定义原因（可留空）">
+        <input type="number" id="cusMinusVal" placeholder="分数" inputmode="numeric" style="width:64px;flex:0 0 64px">
+      </div>
+      <div class="custom-row">
+        <select id="cusMinusCat" style="flex:1;font-size:14px;padding:8px 10px">
+          ${S.cats.map(c=>`<option value="${esc(c)}" ${c===CAT_OTHER?'selected':''}>${esc(c)}</option>`).join('')}
+        </select>
+        <button class="btn amber" data-act="custom-minus" data-sid="${sid}">减分</button>
+      </div>
+
+      ${recs.length?`<div class="rec-list">
+        <div class="opt-title" style="margin-top:16px"><i style="background:#c3ccd4"></i>最近记录</div>
+        ${recs.map(r=>`<div class="rec-item">
+          <em style="color:${r.delta>0?'#0e7c66':'#d1495b'}">${r.delta>0?'+':''}${r.delta}</em>
+          <span class="lb">${esc(r.label||'手动调整')}${r.cat?`<span class="cat-tag">${esc(r.cat)}</span>`:''}</span>
+          <span style="color:#aab4bd;font-size:12px">${fmtDate(r.t)}</span>
+          <button class="btn warn sm" style="padding:3px 8px;font-size:12px" data-act="undo" data-rid="${r.id}">撤销</button>
+        </div>`).join('')}
+      </div>`:''}
+      <button class="btn ghost sm block" data-act="open-detail" data-sid="${sid}" style="margin-top:10px">查看该生完整明细</button>
+      <div style="height:8px"></div>
+    </div>`);
+}
+function addRecord(sid,delta,label,cat){
+  if(!delta) return;
+  const wasOpen=curSid===sid;
+  S.records.push({id:uid(),sid,delta,label,cat:cat||guessCat(label),t:Date.now()});
+  save(); render();
+  if(wasOpen) openStu(sid);
+  toast(`${delta>0?'+':''}${delta} 分 · ${label||'手动调整'}`);
+}
+
+/* ============================================================
+   班级切换面板
+   ============================================================ */
+function openClasses(){
+  showSheet(`
+    <div class="sheet-grab"></div>
+    <div class="sheet-head"><div class="sheet-name"><b>切换班级</b><em style="font-size:13px;color:#78838f">共 ${DB.classes.length} 个</em></div></div>
+    <div class="sheet-body">
+      ${DB.classes.map(c=>`
+        <div class="cls-row ${c.id===DB.currentClassId?'on':''}" data-act="switch-class" data-cid="${c.id}">
+          <div class="cls-main">
+            <b>${esc(c.name)}</b>
+            <small>${c.students.length} 名学生 · ${c.groups.length} 个小组 · ${clsTotal(c)} 分</small>
+          </div>
+          ${c.id===DB.currentClassId?'<span class="tag">当前</span>':''}
+        </div>`).join('')}
+      <div class="row" style="gap:8px;margin-top:14px">
+        <input type="text" id="newClass" placeholder="新班级名称，如 初二(3)班">
+        <button class="btn sm" data-act="add-class" style="flex:0 0 auto;white-space:nowrap">新建班级</button>
+      </div>
+      <div class="row" style="gap:8px;margin-top:10px">
+        <button class="btn ghost sm block" data-act="rename-class">重命名当前班级</button>
+        <button class="btn warn sm block" data-act="del-class">删除当前班级</button>
+      </div>
+      <div class="hint">每个班级的名单、小组、加减分项、记录都是独立的，互不影响。</div>
+    </div>`);
+}
+
+/* ============================================================
+   视图 2：转盘抽奖
+   ============================================================ */
+function wheelCandidates(){
+  if(wheelFilter==='all') return S.students.slice();
+  if(wheelFilter==='none') return S.students.filter(s=>!s.gid||!grpById(s.gid));
+  return S.students.filter(s=>s.gid===wheelFilter);
+}
+function viewWheel(){
+  if(!S.students.length){
+    return `<div class="card"><div class="empty"><b>还没有学生</b>
+      「${esc(S.name)}」的名单是空的，先去设置里导入，再回来抽人。</div></div>`;
+  }
+  const cands=wheelCandidates();
+  const grpChips=`<div class="chips">
+    <div class="chip ${wheelFilter==='all'?'on':''}" data-act="wfilter" data-f="all">全班 ${S.students.length}</div>
+    ${S.groups.map(g=>`<div class="chip ${wheelFilter===g.id?'on':''}" data-act="wfilter" data-f="${g.id}">${esc(g.name)} ${S.students.filter(s=>s.gid===g.id).length}</div>`).join('')}
+    ${S.students.some(s=>!s.gid||!grpById(s.gid))?`<div class="chip ${wheelFilter==='none'?'on':''}" data-act="wfilter" data-f="none">未分组</div>`:''}
+  </div>`;
+
+  return `
+  <div class="card">
+    <div class="sec-title"><b>抽奖范围</b><span>${cands.length} 人参与</span></div>
+    ${grpChips}
+    <div class="hint">选小组只在该组内抽，讲课时可以按组轮转提问。</div>
+  </div>
+
+  <div class="card">
+    <div class="wheel-wrap">
+      <div class="pointer"></div>
+      <canvas id="wheel"></canvas>
+      <div class="wheel-center" data-act="spin">${W.spinning?'转动中':'开始'}</div>
+    </div>
+    <div style="margin-top:14px">
+      <button class="btn spin-btn block" data-act="spin" ${W.spinning?'disabled':''}>
+        ${W.spinning?'抽奖中…':'转一下，抽一位同学'}
+      </button>
+    </div>
+    ${W.winner?`<div class="winner">
+      <small>抽中啦</small>
+      <b>${esc(W.winner.name)}</b>
+      <span>${W.winner.gid&&grpById(W.winner.gid)?esc(grpById(W.winner.gid).name):'未分组'} · 当前 ${stuTotal(W.winner.id)} 分</span>
+      <div style="margin-top:12px">
+        <div class="opt-title" style="justify-content:center"><i></i>顺手给 TA 加分</div>
+        <div class="opt-grid">${S.plus.slice(0,4).map(o=>`<div class="opt" data-act="quick" data-sid="${W.winner.id}" data-d="${o.value}" data-label="${esc(o.label)}"><span>${esc(o.label)}</span><b>+${o.value}</b></div>`).join('')}</div>
+      </div>
+      <div style="margin-top:10px"><button class="btn ghost sm" data-act="clear-winner">清掉结果，重新抽</button></div>
+    </div>`:''}
+  </div>
+
+  ${W.hist.length?`<div class="card">
+    <div class="sec-title"><b>最近抽中</b><span>本次使用记录</span></div>
+    ${W.hist.slice(0,6).map(h=>`<div class="hist-item"><b>${esc(h.name)}</b><span>${h.label||''} · ${fmtDate(h.t)}</span></div>`).join('')}
+  </div>`:''}
+  `;
+}
+/* 画转盘 */
+function drawWheel(){
+  const cvs=document.getElementById('wheel'); if(!cvs) return;
+  const list=wheelCandidates();
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  const w=cvs.clientWidth||300, h=cvs.clientHeight||300;
+  if(!w) return;
+  cvs.width=Math.round(w*dpr); cvs.height=Math.round(h*dpr);
+  const ctx=cvs.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,w,h);
+  const cx=w/2, cy=h/2, R=Math.min(w,h)/2-2;
+  ctx.beginPath(); ctx.arc(cx,cy,R,0,Math.PI*2); ctx.fillStyle='#eef2f5'; ctx.fill();
+  if(!list.length){
+    ctx.fillStyle='#aab4bd'; ctx.font='13px -apple-system,sans-serif';
+    ctx.textAlign='center'; ctx.fillText('没有可抽的学生',cx,cy+4); return;
+  }
+  const n=list.length, seg=2*Math.PI/n;
+  const pal=['#0e7c66','#17a184','#3fb79c','#e58e26','#efa94f','#d1495b','#e0697a','#4a90a4'];
+  const fs= n<=8?16:n<=12?14:n<=18?12:n<=26?10.5:9;
+  for(let i=0;i<n;i++){
+    const st=W.angle+i*seg, en=st+seg;
+    const gidx = (()=>{const g=grpById(list[i].gid); return g?S.groups.indexOf(g):-1;})();
+    const base = gidx>=0 ? pal[gidx%pal.length] : '#8a99a6';
+    ctx.beginPath(); ctx.moveTo(cx,cy); ctx.arc(cx,cy,R,st,en); ctx.closePath();
+    ctx.fillStyle = base;
+    ctx.globalAlpha = i%2? 0.88 : 1;
+    ctx.fill();
+    ctx.globalAlpha=1;
+    ctx.strokeStyle='rgba(255,255,255,.9)'; ctx.lineWidth=1.4;
+    ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(cx+R*Math.cos(st), cy+R*Math.sin(st)); ctx.stroke();
+    // 名字
+    ctx.save();
+    ctx.translate(cx,cy); ctx.rotate(st+seg/2);
+    ctx.fillStyle='#fff'; ctx.textAlign='right'; ctx.textBaseline='middle';
+    ctx.font=`700 ${fs}px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif`;
+    const nm=list[i].name.length>6? list[i].name.slice(0,6)+'…' : list[i].name;
+    ctx.fillText(nm, R-9, 0);
+    ctx.restore();
+  }
+  // 中心圆
+  ctx.beginPath(); ctx.arc(cx,cy,26,0,Math.PI*2);
+  ctx.fillStyle='rgba(255,255,255,.92)'; ctx.fill();
+}
+function spin(){
+  if(W.spinning) return;
+  const list=wheelCandidates();
+  if(list.length<2){ toast('至少要有 2 名学生才能抽'); return; }
+  const idx=Math.floor(Math.random()*list.length);
+  const seg=2*Math.PI/list.length;
+  const center=idx*seg+seg/2;
+  const TWO=Math.PI*2;
+  const start=W.angle;
+  const curMod=((start%TWO)+TWO)%TWO;
+  const targetMod=((Math.PI*1.5-center)%TWO+TWO)%TWO;
+  let delta=targetMod-curMod;
+  if(delta<0) delta+=TWO;
+  const end=start+TWO*6+delta+TWO*(Math.random()*0.6);  // 多转几圈
+  W.spinning=true; W.winner=null;
+  render();  // 按钮变成"抽奖中"
+  const t0=performance.now(), dur=4200;
+  function frame(t){
+    const p=Math.min(1,(t-t0)/dur);
+    const e=1-Math.pow(1-p,4);       // easeOutQuart
+    W.angle=start+(end-start)*e;
+    drawWheel();
+    if(p<1){ requestAnimationFrame(frame); }
+    else{
+      W.angle=((end%TWO)+TWO)%TWO;
+      // 用最终角度反推中奖扇区，保证和指针一致
+      const i=Math.floor((((Math.PI*1.5-W.angle)%TWO+TWO)%TWO)/seg)%list.length;
+      W.winner=list[i];
+      W.spinning=false;
+      W.hist.unshift({name:list[i].name,label:(grpById(list[i].gid)||{}).name||'',t:Date.now()});
+      render();
+    }
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ============================================================
+   视图 3：报表
+   ============================================================ */
+
+/* ============================================================
+   视图：单个学生的积分明细
+   ============================================================ */
+function viewDetail(){
+  const sid=detailSid;
+  const s=stuById(sid);
+  if(!s) return `<div class="card"><div class="empty"><b>学生不存在</b></div></div>`;
+  const t=stuTotal(sid);
+  const gname=s.gid?(grpById(s.gid)||{}).name:'';
+  let recs=S.records.filter(r=>r.sid===sid);
+  if(detailRange!=='all') recs=recs.filter(r=>inRange(r,detailRange));
+  recs=recs.slice().sort((a,b)=>b.t-a.t);
+  const plus=recs.filter(r=>r.delta>0), minus=recs.filter(r=>r.delta<0);
+  const plusSum=plus.reduce((a,r)=>a+r.delta,0), minusSum=minus.reduce((a,r)=>a+r.delta,0);
+  const series=trendSeries(S.records.filter(r=>r.sid===sid), detailRange);
+
+  const groups={};
+  recs.forEach(r=>{const k=dayKey(r.t);(groups[k]=groups[k]||[]).push(r);});
+  const keys=Object.keys(groups).sort((a,b)=> a<b?1:-1);
+  const labelDay=k=>{
+    const d=new Date(k+'T00:00:00');
+    const diff=Math.round((dayStart(new Date())-d.getTime())/864e5);
+    const p=n=>String(n).padStart(2,'0'); const txt=`${p(d.getMonth()+1)}/${p(d.getDate())}`;
+    if(diff===0) return '今天 '+txt; if(diff===1) return '昨天 '+txt; return txt;
+  };
+
+  let list;
+  if(!recs.length){
+    list=`<div class="empty"><b>这一段还没有记录</b>换个时间段看看，或回到加分页给 TA 记一笔。</div>`;
+  }else{
+    list=keys.map(k=>{
+      const arr=groups[k], net=arr.reduce((a,r)=>a+r.delta,0);
+      return `<div class="day-group">
+        <div class="day-head"><span>${labelDay(k)}</span><span>净 ${net>0?'+':''}${net}</span></div>
+        ${arr.map(r=>`<div class="rec-item">
+          <em style="color:${r.delta>0?'#0e7c66':'#d1495b'}">${r.delta>0?'+':''}${r.delta}</em>
+          <span class="lb">${esc(r.label||'手动调整')}${r.cat?`<span class="cat-tag">${esc(r.cat)}</span>`:''}</span>
+          <span style="color:#aab4bd;font-size:12px">${fmtTime(r.t)}</span>
+          <button class="btn warn sm" style="padding:3px 8px;font-size:12px" data-act="undo" data-rid="${r.id}">撤销</button>
+        </div>`).join('')}
+      </div>`;
+    }).join('');
+  }
+
+  return `
+  <div class="detail-bar">
+    <button class="db-back" data-act="detail-back" aria-label="返回">‹</button>
+    <div class="db-main">
+      <b>${esc(s.name)}</b>
+      <span>${gname?esc(gname)+' · ':''}${esc(S.name)}</span>
+    </div>
+    <em class="${t<0?'neg':''}">${t>0?'+':''}${t}</em>
+  </div>
+
+  <div class="seg">
+    ${[['today','今日'],['week','本周'],['month','本月'],['all','全部']].map(([k,n])=>`<button data-act="detail-range" data-r="${k}" class="${detailRange===k?'on':''}">${n}</button>`).join('')}
+  </div>
+
+  <div class="card">
+    <div class="kpi">
+      <div><strong>${plus.length}</strong><span>加分次数</span></div>
+      <div><strong style="color:#0e7c66">${plusSum>0?'+':''}${plusSum}</strong><span>加分总分</span></div>
+      <div><strong style="color:#d1495b">${minusSum}</strong><span>减分总分</span></div>
+    </div>
+    <div class="chips" style="margin-top:10px">
+      ${S.cats.map(c=>{
+        const v=recs.filter(r=>(r.cat||CAT_OTHER)===c).reduce((a,r)=>a+r.delta,0);
+        const st=v>0?'color:#0b6b58;background:#f1faf7;border-color:#d8ece6'
+          :(v<0?'color:#b8374a;background:#fdf3f4;border-color:#f5d5da':'');
+        return `<span class="chip" style="cursor:default;${st}">${esc(c)} ${v>0?'+':''}${v}</span>`;
+      }).join('')}
+    </div>
+  </div>
+
+  ${detailRange==='today'?'':`
+  <div class="card">
+    <div class="sec-title"><b>积分走势</b><span>${detailRange==='week'?'本周':detailRange==='month'?'本月':'近 14 天'}</span></div>
+    ${lineChart(series.days)}
+    <div class="hint">实线为已发生的累计积分，虚线为按近段走势延续的预估；拐点数字为当天累计分。</div>
+  </div>`}
+
+  <div class="card">
+    <div class="sec-title"><b>积分明细</b><span>${recs.length} 条记录</span></div>
+    ${list}
+  </div>`;
+}
+
+/* ============================================================
+   视图：小组详情
+   ============================================================ */
+function viewGroup(){
+  const g=grpById(groupGid);
+  if(!g) return `<div class="card"><div class="empty"><b>小组不存在</b></div></div>`;
+  const members=S.students.filter(s=>s.gid===g.id);
+  const mRecs=S.records.filter(r=>members.some(m=>m.id===r.sid));
+  const win=repWindow();
+  const rangeRecs=mRecs.filter(r=>r.t>=win.a&&r.t<=win.b);
+  const rangeNet=rangeRecs.reduce((a,r)=>a+r.delta,0);
+  const gTotal=members.reduce((a,s)=>a+stuTotal(s.id),0);
+  const series=trendSeries(mRecs, repRange==='custom'?'all':repRange);
+  const mRows=members.map(s=>({sid:s.id,name:s.name,v:rangeRecs.filter(r=>r.sid===s.id).reduce((a,r)=>a+r.delta,0)}))
+    .sort((a,b)=>b.v-a.v);
+  const maxM=Math.max(1,...mRows.map(r=>Math.abs(r.v)));
+  const rangeName=win.label;
+
+  return `
+  <div class="detail-bar">
+    <button class="db-back" data-act="group-back" aria-label="返回">‹</button>
+    <div class="db-main"><b>${esc(g.name)}</b><span>${members.length} 人 · ${esc(S.name)}</span></div>
+    <em class="${gTotal<0?'neg':''}">${gTotal>0?'+':''}${gTotal}</em>
+  </div>
+
+  <div class="seg">
+    ${[['today','今日'],['week','本周'],['month','本月'],['all','全部']].map(([k,n])=>`<button data-act="range" data-r="${k}" class="${repRange===k?'on':''}">${n}</button>`).join('')}
+  </div>
+
+  <div class="card">
+    <div class="kpi">
+      <div><strong>${members.length}</strong><span>组内人数</span></div>
+      <div><strong style="color:${rangeNet<0?'#d1495b':'#0e7c66'}">${rangeNet>0?'+':''}${rangeNet}</strong><span>${rangeName}净积分</span></div>
+      <div><strong>${series.avg}</strong><span>日均增减</span></div>
+    </div>
+  </div>
+
+  ${repRange==='today'?'':`
+  <div class="card">
+    <div class="sec-title"><b>小组积分走势</b><span>${rangeName}</span></div>
+    ${lineChart(series.days)}
+    <div class="hint">实线为已发生的组内累计积分，虚线为按近段走势延续的预估；拐点数字为当天累计分。</div>
+  </div>`}
+
+  <div class="card">
+    <div class="sec-title"><b>组内学生</b><span>${mRows.length} 人</span></div>
+    ${mRows.length?mRows.map((r,i)=>`
+      <div class="rank-row" data-act="open-detail" data-sid="${r.sid}">
+        <span class="rank-no ${i<3?'top':''}">${i+1}</span>
+        <span class="rank-name">${esc(r.name)}</span>
+        <span class="rank-bar"><i class="${r.v<0?'red':''}" style="width:${Math.abs(r.v)/maxM*100}%"></i></span>
+        <span class="rank-val ${r.v<0?'neg':''}">${r.v>0?'+':''}${r.v}</span>
+      </div>`).join(''):'<div class="hint">小组里还没有学生</div>'}
+  </div>`;
+}
+
+function viewReport(){
+  const now=new Date();
+  const win=repWindow();
+  const recs=S.records.filter(r=>r.t>=win.a&&r.t<=win.b);
+  const netSum=recs.reduce((a,r)=>a+r.delta,0);
+  const cats=S.cats.slice();
+  const key=repSort.key, dir=repSort.dir;
+  const arrow=k=>'';
+  const sortName= key==='total'?'总分':key==='name'?'姓名':key;
+  const sortLabel=`当前排序：${sortName} ${dir<0?'从高到低':'从低到高'}（再点一次表头切换）`;
+
+  /* 每个学生：按类别汇总 + 总分 */
+  const rows=S.students.map(s=>{
+    const rs=recs.filter(r=>r.sid===s.id);
+    const per={}; cats.forEach(c=>per[c]=0);
+    rs.forEach(r=>{const c=cats.includes(r.cat)?r.cat:CAT_OTHER; per[c]=(per[c]||0)+r.delta;});
+    return {sid:s.id,name:s.name,per,total:rs.reduce((a,r)=>a+r.delta,0)};
+  });
+  rows.sort((x,y)=>{
+    if(key==='name') return dir*String(x.name).localeCompare(String(y.name),'zh-Hans-CN');
+    const a=key==='total'?x.total:(x.per[key]||0);
+    const b=key==='total'?y.total:(y.per[key]||0);
+    return dir*(a-b) || (y.total-x.total) || String(x.name).localeCompare(String(y.name),'zh-Hans-CN');
+  });
+  const maxV=Math.max(1,...rows.map(r=>Math.abs(r.total)));
+
+  /* 小组对比 */
+  const gRows=S.groups.map(g=>{
+    const ids=S.students.filter(s=>s.gid===g.id).map(s=>s.id);
+    const v=recs.filter(r=>ids.includes(r.sid)).reduce((a,r)=>a+r.delta,0);
+    return {gid:g.id,name:g.name,v,count:ids.length};
+  }).sort((a,b)=>b.v-a.v);
+  const maxG=Math.max(1,...gRows.map(r=>Math.abs(r.v)));
+
+  /* 月末预估：按所选区间的日均推算 */
+  const days=winDays(win);
+  /* 月末预估只按日常加减分算，期初导入的底分不算进日均 */
+  const paceSum=recs.filter(r=>r.label!=='期初导入').reduce((a,r)=>a+r.delta,0);
+  const dailyAvg=paceSum/days;
+  const dim=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
+  const left=Math.max(0,dim-now.getDate());
+  const proj=allTotal()+dailyAvg*left;
+  const noData=S.students.length===0;
+
+  return `
+  <div class="seg">
+    ${[['today','今日'],['week','本周'],['month','本月'],['all','全部']].map(([k,n])=>
+      `<button data-act="range" data-r="${k}" class="${repRange===k?'on':''}">${n}</button>`).join('')}
+  </div>
+
+  <div class="card" style="padding:12px 14px;margin-bottom:10px">
+    <div class="row between"><span style="font-size:13px;color:#78838f">统计班级</span><b style="font-size:14px">${esc(S.name)}</b></div>
+    <div class="range-chip" style="margin:10px 0 0">
+      <span>统计区间</span><b>${esc(win.label)}</b>
+    </div>
+    <div class="date-row">
+      <input type="date" id="repFrom" value="${repFrom||''}" aria-label="开始日期">
+      <span style="color:#aab4bd;font-size:12px">至</span>
+      <input type="date" id="repTo" value="${repTo||''}" aria-label="结束日期">
+    </div>
+    <button class="btn sm block" data-act="rep-custom" style="margin-top:8px">按这个日期统计</button>
+    <div class="hint">选上面的今日 / 本周 / 本月 / 全部，或填起止日期后点「按这个日期统计」，下面所有统计都会按区间重算。</div>
+  </div>
+
+  ${noData?`<div class="card"><div class="empty"><b>暂无数据</b>先在设置里导入学生名单</div></div>`:`
+  <div class="card">
+    <div class="sec-title"><b>总览</b><span>${esc(win.label)}</span></div>
+    <div class="kpi">
+      <div><strong>${netSum>0?'+':''}${netSum}</strong><span>区间净积分</span></div>
+      <div><strong>${recs.length}</strong><span>记录条数</span></div>
+      <div><strong>${S.students.length?Math.round(netSum/S.students.length*10)/10:0}</strong><span>人均积分</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="sec-title"><b>学生分数明细</b><span>${rows.length} 人 · 点表头可排序</span></div>
+    <div class="tbl-wrap">
+      <table class="rep-tbl">
+        <thead><tr>
+          <th class="no">#</th>
+          <th class="nm ${key==='name'?'sorted':''}" data-act="rep-sort" data-k="name">姓名${arrow('name')}</th>
+          ${cats.map(c=>`<th class="${key===c?'sorted':''}" data-act="rep-sort" data-k="${esc(c)}">${esc(c)}${arrow(c)}</th>`).join('')}
+          <th class="${key==='total'?'sorted':''}" data-act="rep-sort" data-k="total">总分${arrow('total')}</th>
+        </tr></thead>
+        <tbody>
+        ${rows.map((r,i)=>`<tr data-act="open-detail" data-sid="${r.sid}">
+          <td class="no">${i+1}</td>
+          <td class="nm">${esc(r.name)}</td>
+          ${cats.map(c=>{const v=r.per[c]||0;return `<td class="${v?'':'zero'}">${v>0?'+':''}${v}</td>`;}).join('')}
+          <td class="tot ${r.total<0?'neg':(r.total?'':'zero')}">${r.total>0?'+':''}${r.total}</td>
+        </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+    <div class="row" style="gap:8px;margin-top:12px">
+      <button class="btn ghost sm block" data-act="export-report">导出这张报表（Excel）</button>
+    </div>
+    <div class="hint">${sortLabel}。点任意一行可看该生的逐条明细；类别取自每条记录所属的加分 / 减分选项，可在设置页调整。</div>
+  </div>
+
+  ${gRows.length?`<div class="card">
+    <div class="sec-title"><b>小组积分对比</b><span>${esc(win.label)} · ${gRows.length} 个小组</span></div>
+    ${gRows.map((r,i)=>`
+      <div class="rank-row" data-act="open-group" data-gid="${r.gid}">
+        <span class="rank-no ${i<3?'top':''}">${i+1}</span>
+        <span class="rank-name">${esc(r.name)}</span>
+        <span class="rank-bar"><i class="${r.v<0?'red':''}" style="width:${Math.abs(r.v)/maxG*100}%"></i></span>
+        <span class="rank-val ${r.v<0?'neg':''}">${r.v>0?'+':''}${r.v}</span>
+      </div>`).join('')}
+    <div class="hint">组长按组员总分合计；点一行可看组内各成员。</div>
+  </div>`:''}
+
+  <div class="card">
+    <div class="proj">
+      <b>月末积分预估</b>
+      <p>所选区间共 ${days} 天，日均 <strong>${dailyAvg.toFixed(1)}</strong> 分（不含期初导入），本月还剩 ${left} 天。<br>
+      预计月末全班总积分约 <strong>${Math.round(proj)}</strong> 分（现在 ${allTotal()} 分）。</p>
+    </div>
+    <div class="hint">人均约 ${S.students.length?Math.round(proj/S.students.length):0} 分/人，可据此定兑换门槛。</div>
+  </div>
+  `}`;
+}
+/* 把当前报表导出为 Excel（.xlsx；无库时退化为 CSV） */
+function exportReport(){
+  const win=repWindow();
+  const recs=S.records.filter(r=>r.t>=win.a&&r.t<=win.b);
+  const cats=S.cats.slice();
+  const head=['姓名',...cats,'总分'];
+  const body=S.students.map(s=>{
+    const rs=recs.filter(r=>r.sid===s.id);
+    const line=cats.map(c=>rs.filter(r=>(cats.includes(r.cat)?r.cat:CAT_OTHER)===c).reduce((a,r)=>a+r.delta,0));
+    return [s.name,...line,rs.reduce((a,r)=>a+r.delta,0)];
+  }).sort((a,b)=>b[b.length-1]-a[b.length-1]);
+  const title=`${S.name} 积分报表（${win.label}）`;
+  try{
+    if(typeof XLSX!=='undefined'){
+      const aoa=[[title],head,...body];
+      const ws=XLSX.utils.aoa_to_sheet(aoa);
+      ws['!cols']=[{wch:12},...cats.map(()=>({wch:8})),{wch:8}];
+      const wb=XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb,ws,'积分报表');
+      XLSX.writeFile(wb,`${S.name}-积分报表-${new Date().toISOString().slice(0,10)}.xlsx`);
+      toast('已导出 Excel 报表');
+      return;
+    }
+  }catch(e){}
+  const csv=[head,...body].map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+  downloadText(csv,`${S.name}-积分报表-${new Date().toISOString().slice(0,10)}.csv`,'text/csv');
+  toast('已导出 CSV 报表');
+}
+
+/* ============================================================
+   视图 4：设置
+   ============================================================ */
+function viewSetting(){
+  const grouped=S.students.filter(s=>s.gid&&grpById(s.gid)).length;
+  return `
+  <div class="card">
+    <div class="sec-title"><b>班级管理</b><span>共 ${DB.classes.length} 个班级</span></div>
+    <div class="row" style="gap:8px;margin-bottom:10px">
+      <input type="text" id="clsName" value="${esc(S.name)}" placeholder="当前班级名称">
+      <button class="btn sm" data-act="save-cls" style="flex:0 0 auto">改名</button>
+    </div>
+    <div class="row" style="gap:8px">
+      <button class="btn ghost sm block" data-act="open-classes">切换 / 新建班级</button>
+    </div>
+    <div class="hint">当前正在编辑：<b>${esc(S.name)}</b>。导入学生、分组、加减分都只作用于这个班级。</div>
+  </div>
+
+  <div class="card">
+    <div class="sec-title"><b>导入学生名单</b><span>${S.students.length}人 · 已分组${grouped}人</span></div>
+    <div class="cls-chip">当前班级：<b>${esc(S.name)}</b></div>
+    <button class="btn block" data-act="pick-file">选择 Excel / CSV 文件</button>
+    <div class="divider"></div>
+    <textarea id="pasteNames" rows="6" placeholder="每行一个：姓名 或 姓名, 分数（分数可正可负，留空不记分）&#10;例如：&#10;林嘉许, 5&#10;苏念安 -2&#10;程一鸣 3" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+    <div class="seg" style="margin:8px 0 0">
+      <button data-act="import-mode" data-m="replace" class="${importMode==='replace'?'on':''}">已有学生：覆盖总分</button>
+      <button data-act="import-mode" data-m="add" class="${importMode==='add'?'on':''}">已有学生：累加分数</button>
+    </div>
+    <div class="btn-grid" style="margin-top:8px">
+      <button class="btn ghost sm" data-act="paste-clip">粘贴剪贴板</button>
+      <button class="btn sm" data-act="import-paste">从文本导入</button>
+    </div>
+    <div class="row" style="gap:8px;margin-top:10px">
+      <input type="text" id="singleName" placeholder="手动添加一个学生姓名" autocomplete="off">
+      <button class="btn ghost sm" data-act="add-single" style="flex:0 0 auto;white-space:nowrap">添加</button>
+    </div>
+    ${renderImportResult()}
+    <div class="hint">表格导入会自动找「姓名」这一列：有「小组」列会顺手把学生分好组；分数取「总分 / 合计」列，没有这列就把姓名右边所有数字列相加（适合「第1页…第5页」这种分列记分）。姓名为空或表头行会自动跳过；同名只留一条。覆盖模式会清掉该生旧记录、按导入分数重设，累加模式只在现有分数上追加一条「期初导入」。</div>
+  </div>
+
+  <div class="card">
+    <div class="sec-title"><b>分组管理</b><span>${S.groups.length} 个组</span></div>
+    <div class="row" style="gap:8px;margin-bottom:12px">
+      <input type="text" id="newGroup" placeholder="新小组名称，如 第一组">
+      <button class="btn sm" data-act="add-group" style="flex:0 0 auto;white-space:nowrap">新建</button>
+    </div>
+    ${S.groups.length?S.groups.map(g=>`
+      <div class="row between" style="padding:6px 0;border-bottom:1px solid var(--line)">
+        <span style="font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px">
+          <span class="dot" style="width:7px;height:7px"></span>
+          <span>${esc(g.name)}</span>
+          <span style="color:#aab4bd;font-weight:400;font-size:12px">${S.students.filter(s=>s.gid===g.id).length}人</span>
+        </span>
+        <button class="del" data-act="del-group" data-gid="${g.id}" style="background:none;border:none;color:#b7c0ca;font-size:16px">✕</button>
+      </div>`).join(''):'<div class="hint">还没有小组，先建一个吧。</div>'}
+  </div>
+
+  <div class="card" id="stuListCard">
+    <div class="sec-title"><b>学生与分组</b><span>点下拉框即可调组</span></div>
+    ${S.students.length?S.students.map(s=>`
+      <div class="stu-edit">
+        <b>${esc(s.name)}</b>
+        <select data-act="set-group" data-sid="${s.id}">
+          <option value="">未分组</option>
+          ${S.groups.map(g=>`<option value="${g.id}" ${s.gid===g.id?'selected':''}>${esc(g.name)}</option>`).join('')}
+        </select>
+        <button class="del" data-act="del-stu" data-sid="${s.id}">✕</button>
+      </div>`).join(''):'<div class="hint">名单为空，先导入 Excel 或粘贴名字。</div>'}
+    ${S.students.length?`<div style="margin-top:12px"><button class="btn warn sm block" data-act="clear-stu">清空本班学生名单</button></div>`:''}
+  </div>
+
+  <div class="card">
+    <div class="sec-title"><b>加分选项</b><span>只作用于当前班级</span></div>
+    ${S.plus.map((o,i)=>`
+      <div class="opt-edit">
+        <input type="text" class="lb" value="${esc(o.label)}" data-act="opt-label" data-type="plus" data-i="${i}">
+        <input type="number" class="v" value="${o.value}" data-act="opt-val" data-type="plus" data-i="${i}" inputmode="numeric">
+        <select data-act="opt-cat" data-type="plus" data-i="${i}" aria-label="所属类别">
+          ${S.cats.map(c=>`<option value="${esc(c)}" ${o.cat===c?'selected':''}>${esc(c)}</option>`).join('')}
+        </select>
+        <button class="del" data-act="del-opt" data-type="plus" data-i="${i}">✕</button>
+      </div>`).join('')}
+    <div class="row" style="gap:8px;margin-top:4px">
+      <input type="text" class="lb" id="newPlusLabel" placeholder="新加分项" style="min-width:0">
+      <input type="number" class="v" id="newPlusVal" placeholder="分" inputmode="numeric" >
+      <select id="newPlusCat" style="width:64px;flex:0 0 64px;font-size:13px;padding:8px 3px">
+        ${S.cats.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('')}
+      </select>
+      <button class="btn sm" data-act="add-plus" style="flex:0 0 auto">添加</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="sec-title"><b>减分选项</b><span>只作用于当前班级</span></div>
+    ${S.minus.map((o,i)=>`
+      <div class="opt-edit">
+        <input type="text" class="lb" value="${esc(o.label)}" data-act="opt-label" data-type="minus" data-i="${i}">
+        <input type="number" class="v" value="${o.value}" data-act="opt-val" data-type="minus" data-i="${i}" inputmode="numeric">
+        <select data-act="opt-cat" data-type="minus" data-i="${i}" aria-label="所属类别">
+          ${S.cats.map(c=>`<option value="${esc(c)}" ${o.cat===c?'selected':''}>${esc(c)}</option>`).join('')}
+        </select>
+        <button class="del" data-act="del-opt" data-type="minus" data-i="${i}">✕</button>
+      </div>`).join('')}
+    <div class="row" style="gap:8px;margin-top:4px">
+      <input type="text" class="lb" id="newMinusLabel" placeholder="新减分项" style="min-width:0">
+      <input type="number" class="v" id="newMinusVal" placeholder="分" inputmode="numeric" >
+      <select id="newMinusCat" style="width:64px;flex:0 0 64px;font-size:13px;padding:8px 3px">
+        ${S.cats.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('')}
+      </select>
+      <button class="btn sm" data-act="add-minus" style="flex:0 0 auto">添加</button>
+    </div>
+    <div class="hint">兑换奖励也走减分项：如「兑换免作业券 10 分」，学生兑换时点一下就扣掉。</div>
+  </div>
+
+  <div class="card">
+    <div class="sec-title"><b>分数类别</b><span>报表按这里分列统计</span></div>
+    ${S.cats.map(c=>{
+      const n=S.records.filter(r=>(r.cat||CAT_OTHER)===c).length;
+      return `<div class="row between" style="padding:7px 0;border-bottom:1px solid var(--line)">
+        <span style="font-size:13px;font-weight:600">${esc(c)}</span>
+        <span style="font-size:12px;color:#aab4bd;margin-left:auto;margin-right:10px">${n} 条记录</span>
+        ${c===CAT_OTHER?'<span style="font-size:11px;color:#b7c0ca">默认</span>'
+          :`<button class="del" data-act="del-cat" data-c="${esc(c)}" style="background:none;border:none;color:#b7c0ca;font-size:16px">✕</button>`}
+      </div>`;
+    }).join('')}
+    <div class="row" style="gap:8px;margin-top:10px">
+      <input type="text" id="newCat" placeholder="新增类别，如 作业">
+      <button class="btn sm" data-act="add-cat" style="flex:0 0 auto;white-space:nowrap">添加</button>
+    </div>
+    <div class="hint">删除类别时，该类别下的记录会并入「其他」，不会丢分。</div>
+  </div>
+
+  <div class="card">
+    <div class="sec-title"><b>数据备份</b><span>含全部班级</span></div>
+    <div class="btn-grid">
+      <button class="btn ghost sm" data-act="export-json">导出备份文件</button>
+      <button class="btn ghost sm" data-act="copy-json">复制备份文本</button>
+      <button class="btn ghost sm" data-act="import-json">导入备份文件</button>
+      <button class="btn ghost sm" data-act="paste-json">粘贴备份文本</button>
+    </div>
+    <div style="margin-top:10px"><button class="btn warn sm block" data-act="clear-all">清空全部数据（先确认）</button></div>
+    <div class="hint">数据存在当前设备浏览器里，不会自动同步。换设备 / 换浏览器请先导出备份再导入。<br>手机上如果点「导出备份文件」没反应或找不到文件，改用「复制备份文本」，粘到微信收藏或备忘录里存着。</div>
+  </div>
+  `;
+}
+
+/* ============================================================
+   渲染
+   ============================================================ */
+function renderHeader(){
+  $('hdClass').textContent = S.name || '我的班级';
+  $('hdSub').textContent = `共 ${S.students.length} 名学生 · ${S.groups.length} 个小组 · ${DB.classes.length} 个班级`;
+  $('hdTotal').textContent = allTotal();
+}
+function render(){
+  closeSheet();   // 切页时收起学生/班级面板，防止遮罩层盖住输入框
+  renderHeader();
+  if(route==='score') $('view').innerHTML=viewScore();
+  else if(route==='wheel') $('view').innerHTML=viewWheel();
+  else if(route==='report') $('view').innerHTML=viewReport();
+  else if(route==='detail') $('view').innerHTML=viewDetail();
+  else if(route==='group') $('view').innerHTML=viewGroup();
+  else $('view').innerHTML=viewSetting();
+  [...document.querySelectorAll('nav button')].forEach(b=>b.classList.toggle('on', b.dataset.tab===route));
+  if(route==='wheel') requestAnimationFrame(drawWheel);
+}
+function go(tab){ route=tab; render(); }
+window.addEventListener('resize',()=>{ if(route==='wheel') drawWheel(); });
+
+/* ============================================================
+   交互
+   ============================================================ */
+document.addEventListener('click', async e=>{
+  const navBtn = e.target.closest('nav button');
+  if(navBtn){ go(navBtn.dataset.tab); return; }
+  if(e.target.id==='mask'){ closeSheet(); return; }
+  const el = e.target.closest('[data-act]');
+  if(!el) return;
+  const act=el.dataset.act;
+
+  switch(act){
+    case 'go-setting': go('setting'); break;
+    case 'open-stu': openStu(el.dataset.sid); break;
+    case 'quick': addRecord(el.dataset.sid, Number(el.dataset.d), el.dataset.label, el.dataset.cat); break;
+
+    case 'custom-plus': {
+      const v=Number($('cusPlusVal').value);
+      if(!v || !isFinite(v)){ toast('请输入分数'); return; }
+      const cat=$('cusPlusCat')?$('cusPlusCat').value:CAT_OTHER;
+      addRecord(el.dataset.sid, Math.abs(v), $('cusPlusLabel').value.trim()||'自定义加分', cat);
+      break;
+    }
+    case 'custom-minus': {
+      const v=Number($('cusMinusVal').value);
+      if(!v || !isFinite(v)){ toast('请输入分数'); return; }
+      const cat=$('cusMinusCat')?$('cusMinusCat').value:CAT_OTHER;
+      addRecord(el.dataset.sid, -Math.abs(v), $('cusMinusLabel').value.trim()||'自定义减分', cat);
+      break;
+    }
+    case 'open-detail': detailFrom=route; detailSid=el.dataset.sid; detailRange='all'; route='detail'; render(); break;
+    case 'detail-back': route=detailFrom||'score'; render(); break;
+    case 'open-group': groupFrom=route; groupGid=el.dataset.gid; route='group'; render(); break;
+    case 'group-back': route=groupFrom||'report'; render(); break;
+    case 'detail-range': detailRange=el.dataset.r; render(); break;
+    case 'undo': {
+      const rid=el.dataset.rid;
+      const rec=S.records.find(r=>r.id===rid);
+      if(rec){
+        const st=stuById(rec.sid);
+        const label=`${st?st.name:''}　${rec.delta>0?'+':''}${rec.delta}　${rec.label||'手动调整'}`;
+        if(!(await uiConfirm(`撤销这条记录：\n${label}\n\n撤销后该生总分会相应回退，确认撤销？`,
+          {title:'撤销确认',okText:'撤销',danger:true}))) return;
+      }
+      const keep=curSid;
+      S.records=S.records.filter(r=>r.id!==rid); save(); render();
+      if(keep) openStu(keep);
+      toast('已撤销');
+      break;
+    }
+    case 'range': repRange=el.dataset.r; render(); break;
+    case 'rep-custom': {
+      const f=$('repFrom'), t=$('repTo');
+      const fv=f?f.value:'', tv=t?t.value:'';
+      if(!fv && !tv){ toast('请先选开始或结束日期'); return; }
+      if(fv && tv && fv>tv){ toast('开始日期不能晚于结束日期'); return; }
+      repFrom=fv; repTo=tv; repRange='custom'; render();
+      toast('已按自定义日期统计');
+      break;
+    }
+    case 'rep-sort': {
+      const k=el.dataset.k;
+      if(repSort.key===k) repSort.dir=-repSort.dir;
+      else repSort={key:k,dir:k==='name'?1:-1};
+      render(); break;
+    }
+    case 'export-report': exportReport(); break;
+
+    /* 班级 */
+    case 'open-classes': openClasses(); break;
+    case 'switch-class': {
+      const cid=el.dataset.cid;
+      if(cid!==DB.currentClassId){
+        DB.currentClassId=cid; S=DB.classes.find(c=>c.id===cid)||DB.classes[0];
+        wheelFilter='all'; W={angle:0,spinning:false,winner:null,hist:[]}; lastImport=null;
+        save(); closeSheet(); render(); toast('已切换到 '+S.name);
+      }else{ closeSheet(); }
+      break;
+    }
+    case 'add-class': {
+      const v=$('newClass').value.trim();
+      if(!v){ toast('请输入班级名称'); return; }
+      if(DB.classes.some(c=>c.name===v)){ toast('这个班级名已存在'); return; }
+      const c=newClass(v); DB.classes.push(c);
+      DB.currentClassId=c.id; S=c;
+      wheelFilter='all'; W={angle:0,spinning:false,winner:null,hist:[]}; lastImport=null;
+      save(); closeSheet(); render(); toast('已新建并切换到 '+v);
+      break;
+    }
+    case 'rename-class': {
+      const v=await uiPrompt('新的班级名称：', S.name);
+      if(v===null) return;
+      const nv=v.trim(); if(!nv){ toast('名称不能为空'); return; }
+      S.name=nv; save(); render(); closeSheet(); toast('已改名');
+      break;
+    }
+    case 'del-class': {
+      if(DB.classes.length<=1){ toast('至少要保留一个班级'); return; }
+      if(!(await uiConfirm(`删除班级「${S.name}」？该班的 ${S.students.length} 名学生和全部积分记录都会删除，不可恢复。`,
+        {title:'删除班级',okText:'删除',danger:true,confirmText:'删除'}))) return;
+      DB.classes=DB.classes.filter(c=>c.id!==S.id);
+      DB.currentClassId=DB.classes[0].id; S=DB.classes[0];
+      wheelFilter='all'; W={angle:0,spinning:false,winner:null,hist:[]};
+      save(); closeSheet(); render(); toast('已删除');
+      break;
+    }
+    case 'save-cls': {
+      const v=$('clsName').value.trim();
+      if(!v){ toast('名称不能为空'); return; }
+      S.name=v; save(); render(); toast('已保存');
+      break;
+    }
+
+    /* 抽奖 */
+    case 'wfilter': {
+      if(W.spinning) return;
+      wheelFilter=el.dataset.f; W.winner=null; render();
+      break;
+    }
+    case 'spin': spin(); break;
+    case 'clear-winner': W.winner=null; render(); break;
+
+    /* 名单与分组 */
+    case 'pick-file': $('fileInput').click(); break;
+    case 'paste-clip': {
+      let text='';
+      try{
+        if(navigator.clipboard && navigator.clipboard.readText) text=await navigator.clipboard.readText();
+        else throw 0;
+      }catch(e){
+        const ta=document.createElement('textarea');
+        ta.style.cssText='position:fixed;top:0;left:0;opacity:0;pointer-events:none';
+        document.body.appendChild(ta); ta.focus();
+        let ok=false;
+        try{ ok=document.execCommand('paste'); }catch(_){}
+        text=ok?ta.value:'';
+        document.body.removeChild(ta);
+      }
+      if(!text || !text.trim()){
+        toast('剪贴板为空，或浏览器禁止读取：请长按输入框选「粘贴」，或用「选择文件」导入');
+        return;
+      }
+      $('pasteNames').value=text;
+      toast('已填入输入框，点「从文本导入」');
+      break;
+    }
+    case 'import-paste': {
+      const raw=$('pasteNames').value||'';
+      const {people, skipped}=parsePeople(raw);
+      if(!people.length){
+        lastImport={cls:S.id,added:0,skipped};
+        save(); render();
+        const sample=skipped[0]||raw.trim().slice(0,40)||'（输入框是空的）';
+        toast('没识别到有效姓名，例如「'+sample+'」');
+        return;
+      }
+      const preview=people.slice(0,8).map(p=>`${p.name}${p.hasScore?` ${p.score>0?'+':''}${p.score}`:''}`).join('、')+(people.length>8?' 等':'');
+      const modeText=importMode==='add'?'在现有分数上累加':'覆盖已有学生总分';
+      if(!(await uiConfirm(`识别到 ${people.length} 人：\n${preview}${skipped.length?`\n\n另有 ${skipped.length} 项未识别：${skipped.slice(0,4).join('、')}`:''}\n\n处理方式：${modeText}\n确认导入到「${S.name}」（本班现有 ${S.students.length} 人）？`,
+        {title:'确认导入',okText:'导入'}))) return;
+      doImportPeople(people, importMode);
+      break;
+    }
+    case 'import-mode': importMode=el.dataset.m; render(); break;
+    case 'add-single': {
+      const v=cleanName($('singleName').value||'');
+      if(!isName(v)){ toast('请输入 2-8 个字的中文姓名'); return; }
+      if(S.students.some(x=>x.name===v)){ toast(`「${v}」已经在「${S.name}」里了`); return; }
+      S.students.push({id:uid(),name:v,gid:''});
+      lastImport={cls:S.id,added:1,addedNames:[v],dup:[],total:1};
+      save(); render(); toast('已添加 '+v);
+      break;
+    }
+    case 'clear-stu': {
+      if(!(await uiConfirm(`清空「${S.name}」的全部 ${S.students.length} 名学生？积分记录会一起删除，不可恢复。`,
+        {title:'清空本班学生',okText:'清空',danger:true}))) return;
+      S.students=[]; S.records=[]; lastImport=null;
+      save(); render(); toast('已清空本班学生');
+      break;
+    }
+    case 'add-group': {
+      const v=$('newGroup').value.trim();
+      if(!v){ toast('请输入小组名'); return; }
+      if(S.groups.some(g=>g.name===v)){ toast('该小组已存在'); return; }
+      S.groups.push({id:uid(),name:v}); save(); render(); toast('已创建 '+v);
+      break;
+    }
+    case 'del-group': {
+      const gid=el.dataset.gid;
+      if(!(await uiConfirm('删除这个小组？组里学生会变成「未分组」，积分不变。',
+        {title:'删除小组',okText:'删除',danger:true}))) return;
+      S.groups=S.groups.filter(g=>g.id!==gid);
+      S.students.forEach(s=>{ if(s.gid===gid) s.gid=''; });
+      if(groupGid===gid) groupGid=null;
+      save(); render(); toast('已删除');
+      break;
+    }
+    case 'del-stu': {
+      const sid=el.dataset.sid; const s=stuById(sid);
+      if(detailSid===sid){ detailSid=null; }
+      if(!(await uiConfirm(`删除学生「${s.name}」？TA 的 ${stuTotal(sid)} 分记录会一起删掉。`,
+        {title:'删除学生',okText:'删除',danger:true}))) return;
+      S.students=S.students.filter(x=>x.id!==sid);
+      S.records=S.records.filter(r=>r.sid!==sid);
+      save(); render(); toast('已删除');
+      break;
+    }
+    case 'add-plus': case 'add-minus': {
+      const isPlus = act==='add-plus';
+      const l=$(isPlus?'newPlusLabel':'newMinusLabel').value.trim();
+      const v=Math.abs(Number($(isPlus?'newPlusVal':'newMinusVal').value))||1;
+      const catSel=$(isPlus?'newPlusCat':'newMinusCat');
+      const cat=catSel?catSel.value:guessCat(l);
+      if(!l){ toast('请输入选项名称'); return; }
+      (isPlus?S.plus:S.minus).push({id:uid(),label:l,value:v,cat});
+      save(); render(); toast('已添加');
+      break;
+    }
+    case 'del-opt': {
+      (el.dataset.type==='plus'?S.plus:S.minus).splice(Number(el.dataset.i),1);
+      save(); render(); break;
+    }
+    /* 分数类别 */
+    case 'add-cat': {
+      const v=$('newCat').value.trim();
+      if(!v){ toast('请输入类别名称'); return; }
+      if(v.length>6){ toast('类别名别超过 6 个字'); return; }
+      if(S.cats.includes(v)){ toast('这个类别已经有了'); return; }
+      S.cats.push(v); save(); render(); toast('已添加类别 '+v);
+      break;
+    }
+    case 'del-cat': {
+      const c=el.dataset.c;
+      if(c===CAT_OTHER) return;
+      const n=S.records.filter(r=>(r.cat||CAT_OTHER)===c).length;
+      if(!(await uiConfirm(`删除类别「${c}」？它的 ${n} 条记录会并入「${CAT_OTHER}」，分数不变。`,
+        {title:'删除类别',okText:'删除',danger:true}))) return;
+      S.cats=S.cats.filter(x=>x!==c);
+      S.records.forEach(r=>{ if((r.cat||CAT_OTHER)===c) r.cat=CAT_OTHER; });
+      [...S.plus,...S.minus].forEach(o=>{ if(o.cat===c) o.cat=CAT_OTHER; });
+      if(repSort.key===c) repSort={key:'total',dir:-1};
+      save(); render(); toast('已删除，记录已并入「其他」');
+      break;
+    }
+
+    /* 备份 */
+    case 'export-json': exportBackupFile(); break;
+    case 'copy-json': copyBackupText(); break;
+    case 'paste-json': showBackupText({mode:'paste'}); break;
+    case 'import-json': $('jsonInput').click(); break;
+    case 'clear-all': {
+      if(!(await uiConfirm('确定清空全部数据？所有班级、学生、记录都会删除，无法恢复。',
+        {title:'清空数据',okText:'继续',danger:true}))) return;
+      if(!(await uiConfirm('再确认一次：真的要全部清空吗？',
+        {title:'最后确认',okText:'清空',danger:true}))) return;
+      localStorage.removeItem(KEY);
+      const c=newClass('我的班级');
+      DB={currentClassId:c.id,classes:[c]}; S=c;
+      W={angle:0,spinning:false,winner:null,hist:[]};
+      save(); render(); toast('已清空');
+      break;
+    }
+  }
+});
+
+document.addEventListener('input', e=>{
+  const el=e.target.closest('[data-act="opt-label"],[data-act="opt-val"]');
+  if(!el) return;
+  const arr = el.dataset.type==='plus'?S.plus:S.minus;
+  const i=Number(el.dataset.i); if(!arr[i]) return;
+  if(el.dataset.act==='opt-label') arr[i].label=el.value||'未命名';
+  else arr[i].value=Math.abs(Number(el.value))||1;
+  save();
+});
+document.addEventListener('change', e=>{
+  const el=e.target.closest('[data-act="set-group"]');
+  if(el){
+    const s=stuById(el.dataset.sid); if(s){ s.gid=el.value; save(); render(); toast('已调整分组'); }
+    return;
+  }
+  const oc=e.target.closest('[data-act="opt-cat"]');
+  if(oc){
+    const arr=oc.dataset.type==='plus'?S.plus:S.minus;
+    const i=Number(oc.dataset.i);
+    if(arr[i]){ arr[i].cat=oc.value; save(); toast('已归到「'+oc.value+'」'); }
+    return;
+  }
+  if(e.target.id==='repFrom'){ repFrom=e.target.value; return; }
+  if(e.target.id==='repTo'){ repTo=e.target.value; return; }
+  if(e.target.id==='fileInput' && e.target.files[0]){
+    const f=e.target.files[0]; readExcel(f); e.target.value='';
+  }
+  if(e.target.id==='jsonInput' && e.target.files[0]){
+    const f=e.target.files[0]; readJSON(f); e.target.value='';
+  }
+});
+
+/* ---------- 导入 ---------- */
+/* 清洗单个名字：去掉代码块围栏、项目符号、序号、引号、空格 */
+function cleanName(s){
+  return String(s)
+    .replace(/[\u200b\ufeff`*#"“”‘’]/g,'')
+    .replace(/（[^）]*）|\([^)]*\)/g,'')
+    .replace(/^\s*[-–—•·\s]+/,'')
+    .replace(/^\s*\d+[\.、)）\s]+/,'')
+    .replace(/[\s\u3000\u200b\ufeff]+/g,'')
+    .trim();
+}
+/* 中文姓名 2~8 字（允许 · 分隔）；也兼容简单的英文/拼音昵称 */
+const isName=n=>/^[\u4e00-\u9fa5]{2,8}$/.test(n)
+  || /^[\u4e00-\u9fa5]{1,8}[·•][\u4e00-\u9fa5]{1,12}$/.test(n)
+  || /^[A-Za-z][A-Za-z.'’\-]{1,20}$/.test(n);
+function parseInspect(txt){
+  const units=String(txt).replace(/```[a-zA-Z]*/g,'').split(/\r?\n/)
+    .flatMap(line=>line.split(/[,，\t;；、| \u3000]+/));
+  const names=[], skipped=[];
+  units.forEach(u=>{
+    const n=cleanName(u);
+    if(!n) return;
+    if(/^(姓名|名字|学生|序号|班级|性别|年龄|备注|名单|no|name|text|html|markdown|json|csv)$/i.test(n)) return;
+    if(!isName(n)){ if(skipped.length<10) skipped.push(n); return; }
+    if(names.includes(n)) return;
+    names.push(n);
+  });
+  return {names, skipped};
+}
+function parseText(txt){ return parseInspect(txt).names; }
+
+/* ---------- 带分数的名单解析：每行「姓名」或「姓名, 分数」 ---------- */
+const SCORE_RE=/^[+-]?(\d+(\.\d+)?|\.\d+)$/;
+const HEADER_RE=/^(姓名|名字|学生|学生姓名|序号|编号|班级|性别|年龄|分数|得分|积分|总分|备注|名单|no|name|score|total|text|html|markdown|json|csv)$/i;
+const NAME_HEAD=/^(姓名|名字|学生|学生姓名|学生名称|name)$/i;
+const GRP_HEAD=/^(小组|组名|组别|分组|所在组|团队|group|team)$/i;
+const IGNORE_HEAD=/^(序号|编号|no\.?|no|index|id|学号|座号|班级|性别|年龄|备注|电话|手机|邮箱|排名)$/i;
+const TOTAL_ANY=/总分|合计|总计|小计|总积分|总得分|累计/;
+const TOTAL_EXACT=/^(积分|分数|得分|分值|成绩|score|points?|total)$/i;
+const BAD_NAMES=/^(合计|总计|小计|总分|平均|平均值|人数|姓名|名字|学生|班级|序号|备注|统计|小组)$/;
+const isTotalHead=k=>TOTAL_ANY.test(k)||TOTAL_EXACT.test(k);
+/* 单元格 → 数字（容忍「5分」「＋5」「 5 」和数字类型） */
+function numCell(c){
+  if(c===null||c===undefined) return null;
+  if(typeof c==='number') return isFinite(c)?c:null;
+  let s=String(c).trim().replace(/\u00a0|\u3000/g,'');
+  if(!s) return null;
+  s=s.replace(/^[+＋]/,'').replace(/分$/,'').replace(/,/g,'');
+  return SCORE_RE.test(s)?Number(s):null;
+}
+function parsePeople(txt){
+  const lines=String(txt).replace(/```[a-zA-Z]*/g,'').split(/\r?\n/);
+  const people=[], skipped=[], seen=new Set();
+  lines.forEach(line=>{
+    const raw=String(line).trim();
+    if(!raw) return;
+    const toks=raw.replace(/[,，\t;；、|：:]/g,' ').split(/[\s\u3000]+/).filter(Boolean);
+    if(!toks.length) return;
+    /* 表头 / 说明行整行跳过 */
+    if(toks.some(t=>{const k=String(t).replace(/\s/g,'');return NAME_HEAD.test(k)||IGNORE_HEAD.test(k)||isTotalHead(k);})) return;
+    const nums=[];
+    toks.forEach(t=>{ const v=numCell(t); if(v!==null) nums.push(v); });
+    const cands=toks.map(t=>cleanName(t)).filter(t=>t && numCell(t)===null
+      && !NAME_HEAD.test(t) && !GRP_HEAD.test(t) && !IGNORE_HEAD.test(t));
+    let namePart=cands.find(t=>isName(t)&&!BAD_NAMES.test(t))||'';
+    /* 只有一段、数字紧跟在名字后面：林嘉许5 */
+    if(!namePart && toks.length===1){
+      const m=/^(.*?)\s*([+-]?\d+(?:\.\d+)?)\s*分?$/.exec(toks[0]);
+      if(m && m[1] && isName(cleanName(m[1]))){ namePart=cleanName(m[1]); nums.push(Number(m[2])); }
+    }
+    if(!namePart){ const bad=cleanName(toks[0]); if(bad&&skipped.length<12) skipped.push(bad); return; }
+    if(BAD_NAMES.test(namePart)||HEADER_RE.test(namePart)) return;
+    if(!isName(namePart)){ if(skipped.length<12) skipped.push(namePart); return; }
+    if(seen.has(namePart)) return; seen.add(namePart);
+    const score=nums.length?nums[nums.length-1]:null;
+    people.push({name:namePart, score:Number((score===null?0:score).toFixed(2)), hasScore:score!==null, grp:''});
+  });
+  return {people, skipped};
+}
+/* Excel 行数组 → 名单：自动识别姓名列 / 小组列 / 分数列（多列分数自动求和） */
+function peopleFromRows(rows){
+  const table=(rows||[]).map(r=>(r||[]).map(c=>String(c==null?'':c).replace(/\u00a0|\u3000/g,' ').trim()));
+  const nonEmpty=table.filter(r=>r.some(Boolean));
+  // 1) 前 6 行里找含「姓名」的表头
+  let hi=-1, header=null;
+  for(let i=0;i<Math.min(nonEmpty.length,6);i++){
+    if(nonEmpty[i].some(c=>NAME_HEAD.test(String(c).replace(/\s/g,'')))){ hi=i; header=nonEmpty[i]; break; }
+  }
+  let nameIdx=-1, grpIdx=-1;
+  const totalIdxs=[], scoreIdxs=[];
+  if(header){
+    header.forEach((c,i)=>{
+      const k=String(c).replace(/\s/g,'');
+      if(nameIdx<0 && NAME_HEAD.test(k)){ nameIdx=i; return; }
+      if(grpIdx<0 && GRP_HEAD.test(k)){ grpIdx=i; return; }
+      if(isTotalHead(k)){ totalIdxs.push(i); return; }
+      if(IGNORE_HEAD.test(k)) return;
+      scoreIdxs.push(i);
+    });
+  }
+  const dataRows = hi>=0 ? nonEmpty.slice(hi+1) : nonEmpty;
+  const people=[], skipped=[], seen=new Set();
+  dataRows.forEach(cells=>{
+    let ni=nameIdx;
+    if(ni<0){
+      ni=cells.findIndex(c=>{
+        const cn=cleanName(c);
+        return !!cn && numCell(c)===null && isName(cn) && !BAD_NAMES.test(cn)
+          && !NAME_HEAD.test(cn) && !GRP_HEAD.test(cn) && !IGNORE_HEAD.test(cn);
+      });
+    }
+    const nm=ni>=0?cleanName(cells[ni]||''):'';
+    if(!nm || !isName(nm) || BAD_NAMES.test(nm)){
+      const raw=cleanName(cells.find(c=>c&&numCell(c)===null)||'');
+      if(raw && !BAD_NAMES.test(raw) && skipped.length<12) skipped.push(raw);
+      return;
+    }
+    if(seen.has(nm)) return;
+    seen.add(nm);
+    /* 分数：先找「总分 / 合计」列；没有（或该行为空）就把姓名右侧的数值列相加 */
+    let score=null;
+    for(const i of totalIdxs){ const v=numCell(cells[i]); if(v!==null){ score=v; break; } }
+    if(score===null){
+      const idxs = scoreIdxs.length ? scoreIdxs : cells.map((_,i)=>i);
+      let sum=0, hit=false;
+      idxs.forEach(i=>{
+        if(i===ni||i===grpIdx) return;
+        if(i<ni) return;                    // 姓名左侧基本是序号 / 班级，不当分数
+        const v=numCell(cells[i]);
+        if(v===null) return;
+        sum+=v; hit=true;
+      });
+      score=hit?sum:null;
+    }
+    let grp = grpIdx>=0 ? String(cells[grpIdx]||'').trim() : '';
+    if(grp && (GRP_HEAD.test(grp)||IGNORE_HEAD.test(grp))) grp='';
+    people.push({name:nm, score:Number((score===null?0:score).toFixed(2)), hasScore:score!==null, grp});
+  });
+  return {people, skipped};
+}
+/* 统一收口：写数据 + 明确反馈 + 定位到名单 */
+function doImportPeople(people, mode){
+  const added=[], updated=[], kept=[], madeGroups=[];
+  const ensureGroup=nm=>{
+    const name=String(nm||'').trim();
+    if(!name) return '';
+    let g=S.groups.find(x=>x.name===name);
+    if(!g){ g={id:uid(),name}; S.groups.push(g); madeGroups.push(name); }
+    return g.id;
+  };
+  people.forEach(p=>{
+    const gid=ensureGroup(p.grp);
+    let st=S.students.find(x=>x.name===p.name);
+    if(!st){
+      st={id:uid(),name:p.name,gid:gid||''}; S.students.push(st); added.push(p);
+      if(p.hasScore&&p.score) S.records.push({id:uid(),sid:st.id,delta:p.score,label:'期初导入',cat:CAT_OTHER,t:Date.now()});
+      return;
+    }
+    if(gid){ if(mode==='replace'||!st.gid) st.gid=gid; }
+    if(!p.hasScore){ kept.push(p); return; }      // 没给分数：保留原记录不动
+    if(mode==='replace') S.records=S.records.filter(r=>r.sid!==st.id);
+    S.records.push({id:uid(),sid:st.id,delta:p.score,label:'期初导入',cat:CAT_OTHER,t:Date.now()});
+    updated.push(p);
+  });
+  const baseSum=people.reduce((a,p)=>a+(p.hasScore?p.score:0),0);
+  lastImport={cls:S.id, addedPeople:added, added:added.length,
+    updated:updated.length, updatedNames:updated.map(u=>u.name), updatedPeople:updated,
+    kept:kept.length, keptNames:kept.map(u=>u.name),
+    baseSum:Number(baseSum.toFixed(2)), mode, total:people.length, groups:madeGroups};
+  save(); render();
+  toast(`已导入 ${people.length} 人${madeGroups.length?` / 新建 ${madeGroups.length} 个小组`:''}`);
+  const box=$('pasteNames'); if(box) box.value='';
+  setTimeout(()=>{ const c=$('stuListCard'); if(c) c.scrollIntoView({behavior:'smooth',block:'start'}); },140);
+}
+/* 设置页的导入结果卡片 */
+function renderImportResult(){
+  const li=lastImport;
+  if(!li || li.cls!==S.id) return '';
+  const modeText=li.mode==='add'?'在现有分数上累加':'覆盖已有学生总分';
+  if(li.addedPeople){
+    const ap=li.addedPeople||[];
+    const up=li.updatedPeople||[];
+    if(!ap.length && !up.length){
+      if(li.kept){
+        return `<div class="imp-res dup">
+          <b>没有改动：${li.kept} 名学生已在本班，表格里没读到他们的分数</b>
+          <p>已保留原分数：${(li.keptNames||[]).slice(0,8).map(esc).join('、')}${(li.keptNames||[]).length>8?'…':''}</p>
+          <p>想更新分数，请在姓名后面加一列分数；处理方式可用上面的「覆盖 / 累加」切换。</p>
+        </div>`;
+      }
+      if(li.skipped&&li.skipped.length){
+        return `<div class="imp-res dup">
+          <b>没有识别到有效姓名</b>
+          <p>被跳过：${li.skipped.slice(0,8).map(esc).join('、')}${li.skipped.length>8?'…':''}</p>
+          <p>姓名需要 2~8 个汉字；表格里请确认有一列标题是「姓名」。</p>
+        </div>`;
+      }
+    }
+    const fmt=p=>`${esc(p.name)}${p.hasScore?`（${p.score>0?'+':''}${p.score}）`:''}`;
+    const grpTxt=(li.groups&&li.groups.length)?`，按表格新建小组：${li.groups.slice(0,6).map(esc).join('、')}${li.groups.length>6?' 等':''}`:'';
+    return `<div class="imp-res ok">
+      <b>导入成功：新增 ${li.added||0} 人${li.updated?`，更新 ${li.updated} 人`:''}${li.kept?`，保留 ${li.kept} 人`:''}</b>
+      ${ap.length?`<p>${ap.slice(0,12).map(fmt).join('、')}${ap.length>12?' 等':''}</p>`:''}
+      ${up.length?`<p>已更新分数：${up.slice(0,8).map(fmt).join('、')}${up.length>8?' 等':''}</p>`:''}
+      <p>处理方式：${modeText}；本批分数合计 <b>${li.baseSum>0?'+':''}${li.baseSum}</b> 分${grpTxt}。</p>
+      <p>「${esc(S.name)}」现有 <b>${S.students.length}</b> 人、<b>${S.groups.length}</b> 个小组。</p>
+    </div>`;
+  }
+  const dup=(li.dup||[]);
+  if(li.added>0){
+    return `<div class="imp-res ok">
+      <b>导入成功：新增 ${li.added} 人</b>
+      <p>${(li.addedNames||[]).slice(0,12).map(esc).join('、')}${(li.addedNames||[]).length>12?' 等':''}</p>
+      <p>「${esc(S.name)}」现有 <b>${S.students.length}</b> 人，名单在下面「学生与分组」。</p>
+    </div>`;
+  }
+  if(li.skipped && li.skipped.length){
+    return `<div class="imp-res dup">
+      <b>没有识别到有效姓名</b>
+      <p>以下内容被跳过（姓名需要 2~8 个汉字，或简单英文名）：${li.skipped.slice(0,8).map(esc).join('、')}${li.skipped.length>8?'…':''}</p>
+      <p>请确认每行一个名字，或用逗号 / 空格隔开；表格文件请确认有一列标题是「姓名」。</p>
+    </div>`;
+  }
+  return `<div class="imp-res dup">
+    <b>没有新增：${dup.length} 个姓名已经在「${esc(S.name)}」里</b>
+    <p>已存在的包括：${dup.slice(0,8).map(esc).join('、')}${dup.length>8?'…':''}</p>
+    <p>本班现有 <b>${S.students.length}</b> 人。若这个页面看不到他们，多半是当前打开的不是同一个班级——点顶部「切换班级」核对。</p>
+  </div>`;
+}
+/* ---------- 文件读取：CSV / Excel ---------- */
+function decodeText(buf){
+  // 先按 UTF-8 解，出现乱码再按 GBK 解（Excel 导出的中文 CSV 常见）
+  const bytes=new Uint8Array(buf);
+  let txt='';
+  try{ txt=new TextDecoder('utf-8').decode(bytes); }catch(e){ txt=String.fromCharCode.apply(null,bytes); }
+  if(/\uFFFD/.test(txt)){
+    try{ const g=new TextDecoder('gb18030').decode(bytes); if(!/\uFFFD/.test(g)) return g; }catch(e){}
+  }
+  return txt.replace(/^\ufeff/,'');
+}
+function parseCSV(text){
+  const s=String(text).replace(/^\ufeff/,'');
+  const rows=[]; let row=[], cell='', q=false;
+  for(let i=0;i<s.length;i++){
+    const c=s[i];
+    if(q){
+      if(c==='"'){ if(s[i+1]==='"'){ cell+='"'; i++; } else q=false; }
+      else cell+=c;
+    }else{
+      if(c==='"') q=true;
+      else if(c===','||c===';'||c==='\t'){ row.push(cell); cell=''; }
+      else if(c==='\n'){ row.push(cell); rows.push(row); row=[]; cell=''; }
+      else if(c!=='\r') cell+=c;
+    }
+  }
+  row.push(cell);
+  if(row.some(c=>String(c).trim())) rows.push(row);
+  return rows;
+}
+function readExcel(file){
+  const isText=/\.(csv|txt)$/i.test(file.name);
+  if(isText){
+    const fr=new FileReader();
+    fr.onload=ev=>{
+      try{
+        const text=decodeText(ev.target.result);
+        let {people, skipped}=peopleFromRows(parseCSV(text));
+        if(!people.length){ const p2=parsePeople(text); people=p2.people; skipped=p2.skipped; }
+        if(!people.length){ lastImport={cls:S.id,added:0,skipped}; save(); render(); toast('这个文件里没识别到有效姓名'); return; }
+        doImportPeople(people, importMode);
+      }catch(err){ toast('解析失败，请确认文件没被加密'); }
+    };
+    fr.readAsArrayBuffer(file);
+    return;
+  }
+  const fr=new FileReader();
+  fr.onload=ev=>{
+    try{
+      if(typeof XLSX==='undefined'){ toast('Excel 解析库没加载出来，请另存为 CSV 再导入'); return; }
+      const wb=XLSX.read(new Uint8Array(ev.target.result),{type:'array',cellDates:false});
+      let people=[], skipped=[];
+      /* 逐个工作表解析：老师常把名单分页放多个 sheet */
+      wb.SheetNames.forEach(nm=>{
+        const ws=wb.Sheets[nm]; if(!ws) return;
+        const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',blankrows:false});
+        const r=peopleFromRows(rows);
+        r.people.forEach(p=>{ if(!people.some(x=>x.name===p.name)) people.push(p); });
+        skipped=skipped.concat(r.skipped).slice(0,12);
+      });
+      if(!people.length){ lastImport={cls:S.id,added:0,skipped}; save(); render(); toast('没在表格里找到姓名'); return; }
+      doImportPeople(people, importMode);
+    }catch(err){ toast('解析失败，请换成 CSV 试试'); }
+  };
+  fr.readAsArrayBuffer(file);
+}
+/* ---------- 备份：导出 / 复制 / 导入 ---------- */
+function backupPayload(){
+  return JSON.stringify({
+    app:'班级积分助手', version:2, exportedAt:new Date().toISOString(),
+    currentClassId:DB.currentClassId, classes:DB.classes
+  },null,2);
+}
+function exportBackupFile(){
+  const name=`班级积分备份-${new Date().toISOString().slice(0,10)}.json`;
+  try{
+    downloadText(backupPayload(),name,'application/json');
+    toast('已导出备份：'+name);
+  }catch(e){ showBackupText({mode:'copy'}); }
+}
+async function copyBackupText(){
+  const txt=backupPayload();
+  let ok=false;
+  try{ await navigator.clipboard.writeText(txt); ok=true; }catch(e){}
+  showBackupText({mode:'copy',text:txt});
+  if(ok) toast('已复制到剪贴板');
+}
+function showBackupText(opt){
+  const el=document.createElement('div');
+  el.className='dlg-mask';
+  const txt=opt.text||'';
+  el.innerHTML=`<div class="dlg">
+    <b>${opt.mode==='copy'?'备份文本（可长按复制）':'粘贴备份文本'}</b>
+    <p>${opt.mode==='copy'?'把下面全部内容复制走，存在微信收藏 / 备忘录里；换手机后在「粘贴备份文本」里贴回来即可。':'把之前复制走的备份内容整段贴进来，然后点「导入」。'}</p>
+    <textarea id="bkText" ${opt.mode==='copy'?'readonly':''} placeholder="在这里粘贴备份的 JSON 内容">${esc(txt)}</textarea>
+    <div class="dlg-btns">
+      <button class="btn ghost" data-bk="close">关闭</button>
+      ${opt.mode==='copy'?'<button class="btn" data-bk="copy">复制</button>':'<button class="btn" data-bk="import">导入</button>'}
+    </div>
+  </div>`;
+  document.body.appendChild(el);
+  const done=()=>el.remove();
+  el.addEventListener('click', async ev=>{
+    if(ev.target===el){ done(); return; }
+    const b=ev.target.closest('[data-bk]'); if(!b) return;
+    if(b.dataset.bk==='close'){ done(); return; }
+    if(b.dataset.bk==='copy'){
+      const ta=$('bkText'); ta.select(); ta.setSelectionRange(0,ta.value.length);
+      let ok=false;
+      try{ await navigator.clipboard.writeText(ta.value); ok=true; }catch(e){}
+      if(!ok){ try{ ok=document.execCommand('copy'); }catch(e){} }
+      toast(ok?'已复制':'请长按文本框手动复制');
+      return;
+    }
+    if(b.dataset.bk==='import'){
+      const v=$('bkText').value.trim();
+      if(!v){ toast('内容为空'); return; }
+      done();
+      applyBackup(v);
+    }
+  });
+}
+async function applyBackup(text){
+  let o=null;
+  try{ o=JSON.parse(text); }catch(e){ toast('这段内容不是有效的备份文本'); return; }
+  let classes=[],curId='';
+  if(o&&Array.isArray(o.classes)&&o.classes.length){ classes=o.classes.map((c,i)=>normClass(c,'班级'+(i+1))); curId=o.currentClassId||classes[0].id; }
+  else if(o&&Array.isArray(o.students)){ const c=normClass({...o,name:o.className||'我的班级'}); classes=[c]; curId=c.id; }
+  else { toast('备份内容格式不对'); return; }
+  const stu=classes.reduce((a,c)=>a+c.students.length,0);
+  const rec=classes.reduce((a,c)=>a+c.records.length,0);
+  if(!(await uiConfirm(`这份备份含 ${classes.length} 个班级、${stu} 名学生、${rec} 条积分记录。\n导入会覆盖当前全部数据，继续？`,
+    {title:'导入备份',okText:'覆盖导入',danger:true}))) return;
+  /* 清掉指向已删除对象的页面状态 */
+  DB={currentClassId:curId, classes};
+  S=DB.classes.find(c=>c.id===curId)||DB.classes[0]; DB.currentClassId=S.id;
+  classes.forEach(c=>{ const ids=new Set(c.students.map(s=>s.id)); c.records=c.records.filter(r=>ids.has(r.sid)); });
+  wheelFilter='all'; W={angle:0,spinning:false,winner:null,hist:[]};
+  lastImport=null; detailSid=null; groupGid=null; repRange='month'; repFrom=''; repTo='';
+  if(route==='detail'||route==='group') route='report';
+  save(); render(); toast(`已恢复 ${classes.length} 个班级 / ${stu} 名学生`);
+}
+function readJSON(file){
+  const fr=new FileReader();
+  fr.onload=ev=>{
+    try{ applyBackup(String(ev.target.result||'')); }
+    catch(e){ toast('文件读取失败'); }
+  };
+  fr.readAsText(file);
+}
+
+/* ---------- 启动：清理可能残留的悬浮遮罩 ---------- */
+document.getElementById('mask').classList.remove('show');
+document.getElementById('sheet').classList.remove('show');
+render();
+</script>
+</body>
+</html>

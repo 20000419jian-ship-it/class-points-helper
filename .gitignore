@@ -1,0 +1,19 @@
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# 依赖与日志
+node_modules/
+*.log
+
+# 学生数据与备份（切勿提交真实名单、成绩、备份文件）
+*.backup.json
+backup*.txt
+班级积分备份*
+真实学生*
+七三班*
+*.xlsx
+*.xls
+!samples/*.xlsx
